@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useDialog, openDialog, closeDialog, useMovePick, type Dialog } from './dialogState';
 import { bySize, sectionGroup } from './sectionGroups';
 import { SelectByDialog } from './SelectByDialog';
+import { PropertiesDialog } from './PropertiesDialog';
 import { PlanSheetsDialog } from './PlanSheetsDialog';
 import { Is875Dialog } from './Is875';
 import { FrameLoadDialog, JointLoadDialog, LoadPatternsDialog, ShellLoadDialog } from './LoadDialogs';
@@ -89,6 +90,8 @@ export function Dialogs() {
       return <StairPushDialog />;
     case 'stairSetLoads':
       return <StairSetLoadsDialog />;
+    case 'elementProps':
+      return <PropertiesDialog id={d.id} />;
     default:
       return null;
   }

@@ -301,8 +301,13 @@ export function PlanView() {
     e.preventDefault();
     const st = useApp.getState();
     if (st.tool !== 'select' && !picking() && !midPicking()) return setMenu(local(e));
-    // select tool with frames or slabs picked: offer copy/paste of their loads
-    if (st.tool === 'select' && !picking() && !midPicking() && loadTargets().all.length) return setMenu(local(e));
+    if (st.tool === 'select' && !picking() && !midPicking()) {
+      // right-click on an element outside the selection picks it, so the menu (Properties…, loads) is for it
+      const id = hitTest(stairPlanModel(st), local(e), st.activeStory);
+      if (id && !st.selection.includes(id)) st.setSelection([id]);
+      // frames or slabs picked: offer their properties and copy/paste of their loads
+      if (loadTargets().all.length) return setMenu(local(e));
+    }
     endChain();
   };
   useEffect(() => {
@@ -425,6 +430,8 @@ function LoadClipItems({ item }: { item: (label: string, run: () => void) => Rea
   const what = clip ? `${clip.loads.length} ${clip.frame ? 'frame' : 'slab'} load${clip.loads.length === 1 ? '' : 's'}` : '';
   return (
     <>
+      {one && item('Properties…', () => openDialog({ kind: 'elementProps', id: one.id }))}
+      {one && <div className="menu-sep" role="separator" />}
       {one && item(`Copy loads (${(one.loads ?? []).length})`, copy)}
       {targets.length > 0 && item(`Paste ${what}: add`, paste(false))}
       {targets.length > 0 && item(`Paste ${what}: replace`, paste(true))}

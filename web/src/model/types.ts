@@ -29,6 +29,7 @@ export interface RefPlane {
 
 export interface Column {
   id: string; // also the GUID written to ETABS
+  name?: string; // short readable name (C12), see nameElements
   story: string; // spans from story below to this story
   /** lowest story of a joined column that spans several stories (from below `base` up to `story`); absent = `story` */
   base?: string;
@@ -45,6 +46,7 @@ export interface Column {
 
 export interface Beam {
   id: string;
+  name?: string; // B12
   story: string;
   dz?: number; // mm off the story level (on a reference plane); absent = 0
   x1: number;
@@ -154,6 +156,7 @@ export type StairModel = Model & { flights: Flight[]; landings: Landing[]; spans
 
 export interface Slab {
   id: string;
+  name?: string; // S12
   story: string;
   dz?: number; // mm off the story level (on a reference plane); absent = 0
   pts: Pt[];

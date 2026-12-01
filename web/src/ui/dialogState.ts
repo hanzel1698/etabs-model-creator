@@ -26,7 +26,8 @@ export type Dialog =
   | { kind: 'stairPush' }
   | { kind: 'stairSetLoads' }
   | { kind: 'bathSink'; target: 'beam' | 'slab'; ids: string[] }
-  | { kind: 'bathUpstand'; beamId: string };
+  | { kind: 'bathUpstand'; beamId: string }
+  | { kind: 'elementProps'; id: string };
 
 /** An assigned load being edited: its key (see *LoadKey; a joint load's id) and the elements that carry it. */
 export type LoadEdit = { key: string; ids: string[] };

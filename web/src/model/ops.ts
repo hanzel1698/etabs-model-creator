@@ -992,3 +992,26 @@ export function matchElements(m: Model, f: ElementFilter): string[] {
 }
 
 export { lineIntersect };
+
+const NAME_PREFIX = { columns: 'C', beams: 'B', slabs: 'S' } as const;
+
+/** Gives every column, beam and slab a short unique name (C1, B12, S3): a missing or repeated one gets the next free number. Returns `m` itself when nothing changes. */
+export function nameElements(m: Model): Model {
+  let out = m;
+  for (const k of ['columns', 'beams', 'slabs'] as const) {
+    const p = NAME_PREFIX[k];
+    const arr: { name?: string }[] = m[k];
+    let next = 1 + arr.reduce((mx, x) => (x.name?.startsWith(p) ? Math.max(mx, Number(x.name.slice(p.length)) || 0) : mx), 0);
+    const used = new Set<string>();
+    let changed = false;
+    const named = arr.map((x) => {
+      if (x.name && !used.has(x.name)) return used.add(x.name), x;
+      changed = true;
+      const name = p + next++;
+      used.add(name);
+      return { ...x, name };
+    });
+    if (changed) out = { ...out, [k]: named };
+  }
+  return out;
+}

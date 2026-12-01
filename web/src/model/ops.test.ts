@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBeams, addColumns, anyFilter, autoBeamsOnGrids, findBay, generateGrids, gridDimensions, joinBeams, joinColumns, matchElements, mergeSlabs, moveIds, nextGridLabel, oppositeLabelStart, panelSize, addSlab, patchIds, replicate, setBeamEnd, slabsUnderBeams, splitSlabsByBeams, storyAtOffset, storyNodes } from './ops';
+import { addBeams, addColumns, anyFilter, autoBeamsOnGrids, findBay, generateGrids, gridDimensions, joinBeams, joinColumns, matchElements, mergeSlabs, nameElements, moveIds, nextGridLabel, oppositeLabelStart, panelSize, addSlab, patchIds, replicate, setBeamEnd, slabsUnderBeams, splitSlabsByBeams, storyAtOffset, storyNodes } from './ops';
 import { parseRelative, parseSpacing, polyArea } from './geom';
 import { emptyModel, placeAt, type Model } from './types';
 import { toPayload } from '../etabs/mapping';
@@ -405,5 +405,15 @@ describe('reference planes: elements off the story levels', () => {
     const m = addColumns(emptyModel(), [{ x: 0, y: 0 }], ['Story1', 'Story2'], 'C400x400', 0);
     const r = joinColumns(m, m.columns.map((c) => c.id));
     expect(moveIds(r.model, r.ids, 0, 0, 1500).columns[0]).toMatchObject({ base: 'Story1', story: 'Story2' });
+  });
+});
+
+describe('nameElements', () => {
+  it('names new elements after the highest number and fixes repeats', () => {
+    const b = (id: string, name?: string) => ({ id, name, story: 'S', x1: 0, y1: 0, x2: 1, y2: 0, section: 'B' });
+    const m = { ...emptyModel(), beams: [b('a', 'B7'), b('b'), b('c', 'B7')] };
+    expect(nameElements(m).beams.map((x) => x.name)).toEqual(['B7', 'B8', 'B9']);
+    const named = nameElements(m);
+    expect(nameElements(named)).toBe(named);
   });
 });

@@ -280,6 +280,7 @@ const DIALOG_NAMES: Record<Dialog['kind'], string> = {
   stairResults: 'Stair results',
   stairPush: 'Apply stair loads to app beams',
   stairSetLoads: 'Set stair loads',
+  elementProps: 'Properties',
 };
 const SHOW_NAMES: Record<keyof ShowFlags, string> = {
   sectionLabels: 'section labels',

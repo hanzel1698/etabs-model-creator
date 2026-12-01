@@ -5,7 +5,7 @@ import { onLevel } from '../stair/stair';
 import { rangeFor, rangeLevels, rangesOf } from '../stair/ranges';
 import { applyStairLoads, defaultPattern, rangeSrc, stairLoadRows } from '../stair/push';
 import { shortFrameLoad, frameLoadUnit } from './loads';
-import type { PanelSize } from './ops';
+import { nameElements, type PanelSize } from './ops';
 import { defaultLoadFilter, type LoadFilterState } from './loadFilter';
 import { firstSection } from '../ui/sectionGroups';
 import { upgradeZones } from '../bath/zones';
@@ -262,7 +262,7 @@ export const useApp = create<AppState>((set, get) => ({
   dirty: 0,
   commit: (fn, opts) => {
     const prev = get().model;
-    const next = dropEditedChecks(prev, fn(prev));
+    const next = nameElements(dropEditedChecks(prev, fn(prev)));
     if (next === prev) return;
     if (get().activeStair && !opts?.main && (Object.keys(next) as (keyof Model)[]).some((k) => k !== 'stairs' && next[k] !== prev[k]))
       return toast('The building model is read-only inside a stair. Use “Back to model” to edit it.');
@@ -271,7 +271,7 @@ export const useApp = create<AppState>((set, get) => ({
   setModel: (m, resetHistory = true) =>
     set((s) => ({
       activeStair: m.stairs.some((r) => r.id === s.activeStair) ? s.activeStair : null,
-      model: upgradeZones(m),
+      model: nameElements(upgradeZones(m)),
       active: validActive(s.active, m),
       past: resetHistory ? [] : [...s.past, s.model],
       future: [],

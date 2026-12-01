@@ -226,6 +226,12 @@ function Properties() {
       <div className="small muted" style={{ marginBottom: 6 }}>
         {[cols.length && `${cols.length} col`, beams.length && `${beams.length} beam`, slabs.length && `${slabs.length} slab`, grids.length && `${grids.length} grid`, nodes.length && `${nodes.length} node`].filter(Boolean).join(' · ')}
       </div>
+      {sel.length === 1 && [...frames, ...slabs][0]?.name && (
+        <div className="row">
+          <span>Name</span>
+          <span>{[...frames, ...slabs][0].name}</span>
+        </div>
+      )}
       {frames.length > 0 && (
         <div className="row">
           <span>Section</span>
