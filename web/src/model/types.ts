@@ -437,7 +437,7 @@ export function levelTag(m: Model, x: { story: string; dz?: number }): string {
   if (!x.dz) return '';
   const z = levelZ(storyElevations(m), x);
   const rp = z === null ? undefined : m.refPlanes.find((r) => Math.abs(r.z - z) <= LEVEL_TOL);
-  return rp ? rp.name : `${x.dz > 0 ? '+' : '−'}${Math.round(Math.abs(x.dz))}`;
+  return rp?.name ? rp.name : `${x.dz > 0 ? '+' : '−'}${Math.round(Math.abs(x.dz))}`;
 }
 
 /** Elevations closer than this (mm) are the same level. */

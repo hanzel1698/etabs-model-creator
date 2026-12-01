@@ -311,7 +311,7 @@ export const LabelLayer = memo(function LabelLayer({ m, story, viewRot, ts, cols
         if (b.story !== story) return null;
         const a = readableAngle(angleDeg({ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }), viewRot);
         return (
-          <text key={b.id} transform={textTransform((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, viewRot, a)} dy={-h * 0.45} textAnchor="middle" fill="var(--label)">
+          <text key={b.id} transform={textTransform((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, viewRot, a)} dy={-h * (b.dz ? 1.55 : 0.45)} textAnchor="middle" fill="var(--label)">
             {b.section}
             {tag(b)}
           </text>
@@ -353,8 +353,10 @@ export const IdLayer = memo(function IdLayer({ m, story, viewRot, ts }: { m: Mod
         if (b.story !== story || !b.name) return null;
         const a = readableAngle(angleDeg({ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }), viewRot);
         return (
-          <text key={b.id} transform={textTransform((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, viewRot, a)} dy={h * 1.1} textAnchor="middle">
+          // an off-level beam (stair landing on a ref plane) often shares its line with a floor beam: next line down, tagged with its level
+          <text key={b.id} transform={textTransform((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, viewRot, a)} dy={h * (b.dz ? 2.3 : 1.1)} textAnchor="middle">
             {b.name}
+            {b.dz ? ` @ ${levelTag(m, b)}` : ''}
           </text>
         );
       })}
