@@ -26,6 +26,12 @@ export function SinkDialog({ target, ids }: { target: 'beam' | 'slab'; ids: stri
         <span>Sink (mm)</span>
         <input type="number" autoFocus value={v} placeholder={cur.size > 1 ? 'varies' : ''} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok && save()} />
       </label>
+      <div className="row">
+        <span />
+        {[150, 300].map((p) => (
+          <button key={p} className={v === String(p) ? 'primary' : undefined} onClick={() => setV(String(p))}>{p}</button>
+        ))}
+      </div>
     </Modal>
   );
 }
