@@ -5,7 +5,7 @@ import { fmt } from '../model/geom';
 import { columnOn, terminatingColumns, type Beam, type Flight, type Landing, type Pt, type Slab, type Span } from '../model/types';
 import { StairLayer } from './StairLayer';
 import { SectionLayer } from '../bath/SectionLayer';
-import { CatchFlags } from '../bath/CatchFlags';
+import { CatchFlags, SinkFlags } from '../bath/CatchFlags';
 import { setDuct, useBath } from '../bath/sections';
 import { underSunk, zoneActions, zonesOn } from '../bath/zones';
 import { flightGrips, landingRect, landingSides, rectPts } from '../stair/stair';
@@ -150,8 +150,8 @@ export function PlanView() {
   const cuts = useMemo(() => (show.bathSections ? (full.sectionLines ?? []).filter((c) => c.story === story && !c.hidden) : []), [full.sectionLines, story, show.bathSections]);
   const activeCut = useBath((s) => s.active);
   const zones = useMemo(() => zonesOn(full, story), [full.bathZones, full.slabs, story]);
-  // View by sink level: beams / slabs in a wash or toilet zone sunk less than it needs
-  const short = useMemo(() => (colorBy === 'sink' && zones.length ? underSunk(full, story) : undefined), [colorBy, zones, full, story]);
+  // beams / slabs in a wash or toilet zone sunk less than it needs: red in View by sink level, callouts under Sink Anomaly
+  const short = useMemo(() => ((colorBy === 'sink' || show.sinkAnomaly) && zones.length ? underSunk(full, story) : undefined), [colorBy, show.sinkAnomaly, zones, full, story]);
   // inside a stair: its flights, landings and spans on the plan level in view
   const sm = useApp(stairPlanModel);
   const stair = useMemo(() => ({ flights: sm.flights, landings: sm.landings, spans: sm.spans }), [sm]);
@@ -361,6 +361,7 @@ export function PlanView() {
         </g>
         <IssueLayer story={story} offset={setupRef} />
         {show.catchFlags && !activeStair && <CatchFlags story={story} offset={setupRef} />}
+        {show.sinkAnomaly && short && !activeStair && <SinkFlags short={short} offset={setupRef} />}
         {show.nodes && <NodeLayer story={story} sel={sel} offset={setupRef} />}
         {tool === 'select' && <GripLayer beams={activeStair ? [] : [...beams, ...model.grids]} slabs={activeStair ? [] : slabs} {...stair} sel={sel} offset={setupRef} />}
         <Overlay />

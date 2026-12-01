@@ -87,6 +87,45 @@ export function catchFindings(m: Model, story: string) {
   return { ends, sides };
 }
 
+/** Beams and slabs a wash / toilet zone needs sunk deeper (zones.underSunk → id → sink needed), as catch-style callouts. */
+export function SinkFlags({ short, offset }: { short: Map<string, number>; offset: Pt | null }) {
+  useSyncExternalStore((f) => viewport.subscribe(f), () => viewport.version);
+  const m = useApp((s) => s.model);
+  if (!short.size) return null;
+  const ox = offset?.x ?? 0,
+    oy = offset?.y ?? 0;
+  const S = (p: Pt) => viewport.toScreen({ x: p.x + ox, y: p.y + oy });
+  const lines = (name: string, sink = 0, id: string) => [`${name} sink anomaly`, `sink ${sink}, zone needs ≥${short.get(id)}`];
+  return (
+    <g className="catch-flags nosel" pointerEvents="none">
+      {m.beams.filter((b) => short.has(b.id)).map((b) => {
+        const a = S({ x: b.x1, y: b.y1 }),
+          c = S({ x: b.x2, y: b.y2 });
+        const ls = lines(b.name ?? 'Beam', b.sink, b.id);
+        const [w, h] = boxSize(ls);
+        const L = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+        const p = leaderFrom({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }, { x: -(c.y - a.y) / L, y: (c.x - a.x) / L }, w, h);
+        return (
+          <g key={b.id} className="bearing-flag">
+            <line className="edge" x1={a.x} y1={a.y} x2={c.x} y2={c.y} />
+            <Callout p={p} lines={ls} />
+          </g>
+        );
+      })}
+      {m.slabs.filter((s) => short.has(s.id)).map((s) => {
+        const mid = S({ x: s.pts.reduce((t, p) => t + p.x, 0) / s.pts.length, y: s.pts.reduce((t, p) => t + p.y, 0) / s.pts.length });
+        const ls = lines(s.name ?? 'Slab', s.sink, s.id);
+        const [w, h] = boxSize(ls);
+        return (
+          <g key={s.id} className="slab-flag">
+            <Callout p={leaderFrom(mid, { x: 0, y: -1 }, w, h)} lines={ls} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function CatchFlags({ story, offset }: { story: string; offset: Pt | null }) {
   useSyncExternalStore((f) => viewport.subscribe(f), () => viewport.version);
   const m = useApp((s) => s.model);
