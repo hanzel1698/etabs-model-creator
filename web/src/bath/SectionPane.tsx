@@ -92,8 +92,16 @@ export function SectionPane() {
                 </option>
               ))}
             </select>
-            <span className="muted"> · {activeStory}</span>
           </label>
+          {[-1, 1].map((d) => (
+            <button key={d} title={d < 0 ? 'Previous section' : 'Next section'} disabled={cuts.length < 2} onClick={() => {
+              const i = cuts.findIndex((c) => c.id === cut.id);
+              useBath.getState().setActive(cuts[(i + d + cuts.length) % cuts.length].id);
+            }}>
+              {d < 0 ? '◀' : '▶'}
+            </button>
+          ))}
+          <span className="muted"> · {activeStory}</span>
           <span className="seg" role="group" aria-label="Level exaggeration">
             {EXAGGERATIONS.map((x) => (
               <button key={x} className={ex === x ? 'on' : ''} onClick={() => setEx(x)} title="Exaggerate levels (the drawing only; numbers are untouched)">
@@ -108,6 +116,13 @@ export function SectionPane() {
             {busy ? 'Exporting…' : 'Export PDF'}
           </button>
           <button className="danger" onClick={remove}>Delete</button>
+          <button className="danger" disabled={cuts.length < 2} title={`Delete all ${cuts.length} sections in the list (${activeStory})`} onClick={() => {
+            if (!confirm(`Delete all ${cuts.length} bathroom sections in the list on ${activeStory}?`)) return;
+            commit((m) => cuts.reduce((acc, c) => removeSection(acc, c.id), m));
+            useBath.getState().setActive(null);
+          }}>
+            Delete all
+          </button>
           <span className="muted small">Right-click a beam to set its sink</span>
         </div>
         <SectionView model={sp.plan} run={run} checks={checks} exaggeration={ex} onEditBeamSink={(id) => openDialog({ kind: 'bathSink', target: 'beam', ids: [id] })} />

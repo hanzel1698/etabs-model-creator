@@ -305,6 +305,15 @@ export function ElevView() {
             )}
           </select>
         </label>
+        {[-1, 1].map((d) => (
+          <button key={d} title={d < 0 ? 'Previous grid / elevation' : 'Next grid / elevation'} disabled={grids.length + customs.length < 2} onClick={() => {
+            const all = [...grids, ...customs];
+            const i = all.findIndex((g) => g.id === grid?.id);
+            useApp.getState().setElevGrid(all[(i + d + all.length) % all.length].id);
+          }}>
+            {d < 0 ? '◀' : '▶'}
+          </button>
+        ))}
         <button disabled={!selBeams.length} title="New elevation along each line of selected beams (collinear beams share one)" onClick={fromBeams}>
           + From selected beams
         </button>

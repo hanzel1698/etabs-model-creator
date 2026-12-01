@@ -217,6 +217,8 @@ function Properties() {
     ].map((x) => x.id);
     st.setSelection(ids);
   };
+  /** Every column at the same plan point as a selected column, on all stories. */
+  const selectStack = () => st.setSelection(model.columns.filter((c) => cols.some((s) => dist(s, c) < 1)).map((c) => c.id));
 
   return (
     <div className="section">
@@ -305,6 +307,11 @@ function Properties() {
         {cols.length + beams.length + slabs.length > 0 && (
           <button onClick={(e) => selectSimilar(e.shiftKey)} title="Select every element of the same kind and section on this story (Shift+click: all stories)">
             Select similar
+          </button>
+        )}
+        {cols.length > 0 && (
+          <button onClick={selectStack} title="Select every column at the same grid point as the selected column(s), on all stories">
+            Same point
           </button>
         )}
         <button onClick={() => openDialog({ kind: 'selectBy' })}>Select by…</button>
