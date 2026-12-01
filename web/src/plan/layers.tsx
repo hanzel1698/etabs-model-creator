@@ -344,6 +344,41 @@ export const LabelLayer = memo(function LabelLayer({ m, story, viewRot, ts, cols
   );
 });
 
+/** Element names (C1, B12, S3) on a story, opposite the section labels: under beams, below-left of columns, under slab centres. */
+export const IdLayer = memo(function IdLayer({ m, story, viewRot, ts }: { m: Model; story: string; viewRot: number; ts: number }) {
+  const h = 140 * ts;
+  return (
+    <g className="ids nosel" fontSize={h} fill="var(--label)" fontStyle="italic">
+      {m.beams.map((b) => {
+        if (b.story !== story || !b.name) return null;
+        const a = readableAngle(angleDeg({ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }), viewRot);
+        return (
+          <text key={b.id} transform={textTransform((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, viewRot, a)} dy={h * 1.1} textAnchor="middle">
+            {b.name}
+          </text>
+        );
+      })}
+      {m.columns.map((c) => {
+        if (!columnOn(m, c, story) || !c.name) return null;
+        return (
+          <text key={c.id} transform={textTransform(c.x - 250, c.y + 250, viewRot)} textAnchor="end" fill="var(--labelCol)">
+            {c.name}
+          </text>
+        );
+      })}
+      {m.slabs.map((s) => {
+        if (s.story !== story || !s.name) return null;
+        const c = centroid(s.pts);
+        return (
+          <text key={s.id} transform={textTransform(c.x, c.y, viewRot)} dy={h * 1.3} textAnchor="middle" fill="var(--labelSlab)">
+            {s.name}
+          </text>
+        );
+      })}
+    </g>
+  );
+});
+
 // ---------------- loads ----------------
 
 /**

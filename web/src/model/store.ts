@@ -67,6 +67,8 @@ export interface ShowFlags {
   catchFlags: boolean;
   /** callouts on beams and slabs in a wash / toilet zone sunk less than the zone needs */
   sinkAnomaly: boolean;
+  /** element names (C1, B12, S3) on the plan */
+  uniqueIds: boolean;
   /** bathroom section lines (the ticked ones in the right panel's list) */
   bathSections: boolean;
   /** bathroom / wash / toilet zone outlines */
@@ -249,7 +251,7 @@ function readNum(key: string, fallback: number) {
 }
 
 const VIEW_DEFAULTS = {
-  show: { sectionLabels: true, labelColumns: true, labelBeams: true, labelSlabs: true, grids: true, gridLabels: true, gridDims: true, ghostBelow: false, underlay: true, columns: true, beams: true, beamsX: true, beamsY: true, slabs: true, nodes: false, loads: false, sinks: true, sinkBeams: true, sinkSlabs: true, catchFlags: true, sinkAnomaly: true, bathSections: true, bathZones: false } as ShowFlags,
+  show: { sectionLabels: true, labelColumns: true, labelBeams: true, labelSlabs: true, grids: true, gridLabels: true, gridDims: true, ghostBelow: false, underlay: true, columns: true, beams: true, beamsX: true, beamsY: true, slabs: true, nodes: false, loads: false, sinks: true, sinkBeams: true, sinkSlabs: true, catchFlags: true, sinkAnomaly: true, uniqueIds: false, bathSections: true, bathZones: false } as ShowFlags,
   hidden: [] as string[],
   viewRotation: 0,
   textScale: 1,

@@ -10,7 +10,7 @@ import { setDuct, useBath } from '../bath/sections';
 import { underSunk, zoneActions, zonesOn } from '../bath/zones';
 import { flightGrips, landingRect, landingSides, rectPts } from '../stair/stair';
 import { viewport } from './viewport';
-import { UnderlayLayer, StairBoxLayer, BathZoneLayer, GridLayer, GridDimLayer, SlabLayer, BeamLayer, ColumnLayer, LabelLayer, LoadLayer, ColorLegend, CheckedLayer } from './layers';
+import { UnderlayLayer, StairBoxLayer, BathZoneLayer, GridLayer, GridDimLayer, SlabLayer, BeamLayer, ColumnLayer, LabelLayer, IdLayer, LoadLayer, ColorLegend, CheckedLayer } from './layers';
 import { activePattern, useViewPatterns } from '../ui/LoadDialogs';
 import { onMove, onClick, onInput, setOffsetInput, onCancel, finishPolygon, isPolyTool, picking, finishFramePick, hitTest, boxSelect, fillIntersections, doSnap, gripAt, gripMove, gripDrop, gripCancel, midPicking, startMidPick, spanGrips, type Grip } from './tools';
 import { columnOutline } from './snap';
@@ -356,6 +356,7 @@ export function PlanView() {
             <StairLayer flights={stair.flights} landings={stair.landings} spans={stair.spans} sel={sel} viewRot={viewRot} ts={ts} />
             <SectionLayer cuts={cuts} active={activeCut} beams={beams} slabs={slabs} viewRot={viewRot} ts={ts} slabNames={show.sectionLabels && show.slabs && show.labelSlabs} sinkBeams={show.sinks && show.sinkBeams} sinkSlabs={show.sinks && show.sinkSlabs} />
             {show.sectionLabels && <LabelLayer m={model} story={story} viewRot={viewRot} ts={ts} cols={show.labelColumns} beams={show.labelBeams} slabs={show.slabs && show.labelSlabs} sinks={show.sinks && show.sinkSlabs} />}
+            {show.uniqueIds && <IdLayer m={model} story={story} viewRot={viewRot} ts={ts} />}
             {(show.loads || colorBy === 'value') && <LoadLayer m={model} story={story} patterns={loadPats} viewRot={viewRot} ts={ts} />}
           </g>
         </g>

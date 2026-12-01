@@ -306,6 +306,7 @@ const SHOW_NAMES: Record<keyof ShowFlags, string> = {
   bathZones: 'bath zones',
   catchFlags: 'catch markers',
   sinkAnomaly: 'sink anomaly markers',
+  uniqueIds: 'unique IDs',
 };
 const PANEL_NAMES = { plan: 'plan view only', '3d': '3D view only', split: 'plan and 3D side by side', elev: 'elevation view', section: 'the bathroom section' };
 

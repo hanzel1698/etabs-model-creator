@@ -281,6 +281,7 @@ function ViewControls() {
     ['beams', 'Beams'],
     ['slabs', 'Slabs'],
     ['nodes', 'Nodes'],
+    ['uniqueIds', 'Unique IDs'],
     ['loads', 'Loads (active pattern; always on in View by load values)'],
     ['sinks', 'Sink Tags'],
     ['catchFlags', 'Catch Markers'],
