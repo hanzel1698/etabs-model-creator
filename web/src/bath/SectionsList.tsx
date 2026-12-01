@@ -55,6 +55,9 @@ export function BathZoneProps() {
         <div key={z.id} className="small" style={z.kind === 'room' ? { fontWeight: 600 } : undefined}>
           {zoneName(z)}
           {MIN_SINK[z.kind] ? ` ≥${MIN_SINK[z.kind]}` : ''} <span className="muted">· {z.polys.length} panel{z.polys.length > 1 ? 's' : ''} · {fmt(zoneArea(z) / 1e6, 2)} m²</span>{' '}
+          <button title="Select all panels of this zone" onClick={() => useApp.getState().setSelection(z.slabIds!)}>
+            Select panels
+          </button>{' '}
           <button title={z.kind === 'room' ? 'Remove this bathroom (its WC and wash areas stay)' : 'Remove this area'} onClick={() => useApp.getState().commit((m) => removeZone(m, z.id))}>
             ✕
           </button>
