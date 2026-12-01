@@ -23,8 +23,9 @@ export function toPlanModel(m: Model, story: string): StoryPlan {
   const fs = new Map(m.frameSections.map((s) => [s.name, s]));
   const ss = new Map(m.slabSections.map((s) => [s.name, s]));
   const cols = m.columns.filter((c) => columnOn(m, c, story));
-  const beams = m.beams.filter((b) => b.story === story);
-  const slabs = m.slabs.filter((s) => s.story === story);
+  // only framing at the story level: a beam/slab on a reference plane (dz, e.g. a stair mid-landing) is not part of this floor
+  const beams = m.beams.filter((b) => b.story === story && !b.dz);
+  const slabs = m.slabs.filter((s) => s.story === story && !s.dz);
 
   // the engine puts columns on grid intersections only, so the grid is built from the column positions
   const xs = distinct(cols.map((c) => c.x));

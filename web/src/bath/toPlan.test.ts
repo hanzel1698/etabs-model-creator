@@ -52,6 +52,13 @@ describe('toPlanModel', () => {
     expect(run.items.filter((i) => i.kind === 'slab')).toHaveLength(1);
   });
 
+  it('ignores a beam on a reference plane under a story-level beam (stair mid-landing)', () => {
+    const m = bays(0);
+    m.beams.push({ id: 'landing', story: 'Story1', x1: 4000, y1: 2000, x2: 4000, y2: 5000, section: 'B300x500', dz: -1500 });
+    const { run } = midCheck(m);
+    expect(run.items.filter((i) => i.kind === 'slab')).toHaveLength(2);
+  });
+
   it('labels the section grid crossings from the EMC grids', () => {
     const { run } = midCheck(bays(0));
     expect(run.gridCrossings.map((g) => g.label).sort()).toEqual(['1', '2', '3']);
