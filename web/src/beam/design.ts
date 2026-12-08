@@ -137,3 +137,7 @@ export function geomHash(model: Model): string {
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return `${h.toString(36)}-${s.length}`;
 }
+
+/** Fetched demand no longer matches the model's geometry (fetch again). */
+export const isBeamDesignStale = (model: Model): boolean =>
+  !!model.beamDesign?.geomHash && model.beamDesign.geomHash !== geomHash(model);

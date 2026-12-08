@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { LEVEL_TOL, asStair, columnOn, emptyModel, placeAt, storyElevations, type FrameLoad, type Model, type Pt, type ShellLoad, type StairModel } from './types';
+import { LEVEL_TOL, asStair, columnOn, emptyBeamDesign, emptyModel, placeAt, storyElevations, type FrameLoad, type BeamDesign, type Model, type Pt, type ShellLoad, type StairModel } from './types';
 import { stairContext } from '../stair/context';
 import { onLevel } from '../stair/stair';
 import { rangeFor, rangeLevels, rangesOf } from '../stair/ranges';
@@ -190,6 +190,12 @@ interface AppState {
   /** typical range of the open stair being designed (see stair/ranges.ts); null = its first */
   activeRange: string | null;
   setActiveRange: (id: string) => void;
+
+  /** beam design mode: the building is read-only, only model.beamDesign may change */
+  beamDesignOpen: boolean;
+  enterBeamDesign: () => void;
+  exitBeamDesign: () => void;
+  setBeamDesign: (fn: (b: BeamDesign) => BeamDesign) => void;
 }
 
 const HISTORY = 200;
@@ -270,6 +276,8 @@ export const useApp = create<AppState>((set, get) => ({
     if (next === prev) return;
     if (get().activeStair && !opts?.main && (Object.keys(next) as (keyof Model)[]).some((k) => k !== 'stairs' && next[k] !== prev[k]))
       return toast('The building model is read-only inside a stair. Use “Back to model” to edit it.');
+    if (get().beamDesignOpen && !opts?.main && (Object.keys(next) as (keyof Model)[]).some((k) => k !== 'beamDesign' && next[k] !== prev[k]))
+      return toast('The building model is read-only in beam design. Use “Back to model” to edit it.');
     set((s) => ({ model: next, past: [...s.past.slice(-HISTORY + 1), prev], future: [], dirty: s.dirty + 1, active: validActive(s.active, next) }));
   },
   setModel: (m, resetHistory = true) =>
@@ -433,9 +441,13 @@ export const useApp = create<AppState>((set, get) => ({
     const lv = rg && rangeLevels(s.model, rg);
     const names = stairContext(s.model, r).stories.map((x) => x.name);
     const story = lv ? lv.story : names.includes(s.activeStory) ? s.activeStory : names[names.length - 1] ?? s.activeStory;
-    set({ activeStair: id, activeRange: rg?.id ?? null, selection: [], hidden: [], activePlane: null, tool: 'select', checking: false, activeStory: story });
+    set({ activeStair: id, activeRange: rg?.id ?? null, selection: [], hidden: [], activePlane: null, tool: 'select', checking: false, activeStory: story, beamDesignOpen: false });
   },
   exitStair: () => set({ activeStair: null, activeRange: null, selection: [], tool: 'select' }),
+  beamDesignOpen: false,
+  enterBeamDesign: () => set({ beamDesignOpen: true, activeStair: null, activeRange: null, checking: false, selection: [], tool: 'select' }),
+  exitBeamDesign: () => set({ beamDesignOpen: false, selection: [], tool: 'select' }),
+  setBeamDesign: (fn) => get().commit((m) => ({ ...m, beamDesign: fn(m.beamDesign ?? emptyBeamDesign()) })),
   activeRange: null,
   setActiveRange: (id) => {
     const s = get();
