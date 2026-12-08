@@ -1,6 +1,20 @@
 {
  "cases": {
   "20d_off": {
+   "chain_order": [
+    "Grid Y=12.60m (Horizontal) [4 Spans: 33 to 36]",
+    "Grid Y=8.00m (Horizontal) [4 Spans: 29 to 32]",
+    "Grid Y=4.20m (Horizontal) [4 Spans: 25 to 28]",
+    "Grid Y=0.00m (Horizontal) [4 Spans: 21 to 24]",
+    "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]",
+    "Grid X=2.50m (Vertical) [1 Spans: 52 to 52]",
+    "Grid X=5.00m (Vertical) [3 Spans: 40 to 42]",
+    "Grid X=9.50m (Vertical) [3 Spans: 43 to 45]",
+    "Grid X=14.00m (Vertical) [3 Spans: 46 to 48]",
+    "Grid X=18.20m (Vertical) [3 Spans: 49 to 51]",
+    "Skewed Slope=0.84 (Inclined) [1 Spans: 54 to 54]",
+    "Standalone Beam 53 (Elevation Z: 2.60m to 3.20m)"
+   ],
    "chains": {
     "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]": [
      "37",
@@ -3001,6 +3015,20 @@
    }
   },
   "20d_on": {
+   "chain_order": [
+    "Grid Y=12.60m (Horizontal) [4 Spans: 33 to 36]",
+    "Grid Y=8.00m (Horizontal) [4 Spans: 29 to 32]",
+    "Grid Y=4.20m (Horizontal) [4 Spans: 25 to 28]",
+    "Grid Y=0.00m (Horizontal) [4 Spans: 21 to 24]",
+    "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]",
+    "Grid X=2.50m (Vertical) [1 Spans: 52 to 52]",
+    "Grid X=5.00m (Vertical) [3 Spans: 40 to 42]",
+    "Grid X=9.50m (Vertical) [3 Spans: 43 to 45]",
+    "Grid X=14.00m (Vertical) [3 Spans: 46 to 48]",
+    "Grid X=18.20m (Vertical) [3 Spans: 49 to 51]",
+    "Skewed Slope=0.84 (Inclined) [1 Spans: 54 to 54]",
+    "Standalone Beam 53 (Elevation Z: 2.60m to 3.20m)"
+   ],
    "chains": {
     "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]": [
      "37",
@@ -6072,6 +6100,20 @@
    }
   },
   "20d_on_lowered_beam": {
+   "chain_order": [
+    "Grid Y=12.60m (Horizontal) [4 Spans: 33 to 36]",
+    "Grid Y=8.00m (Horizontal) [4 Spans: 29 to 32]",
+    "Grid Y=4.20m (Horizontal) [4 Spans: 25 to 28]",
+    "Grid Y=0.00m (Horizontal) [4 Spans: 21 to 24]",
+    "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]",
+    "Grid X=2.50m (Vertical) [1 Spans: 52 to 52]",
+    "Grid X=5.00m (Vertical) [3 Spans: 40 to 42]",
+    "Grid X=9.50m (Vertical) [3 Spans: 43 to 45]",
+    "Grid X=14.00m (Vertical) [3 Spans: 46 to 48]",
+    "Grid X=18.20m (Vertical) [3 Spans: 49 to 51]",
+    "Skewed Slope=0.84 (Inclined) [1 Spans: 54 to 54]",
+    "Standalone Beam 53 (Elevation Z: 2.60m to 3.20m)"
+   ],
    "chains": {
     "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]": [
      "37",
@@ -9145,6 +9187,20 @@
    }
   },
   "checks_after_override": {
+   "chain_order": [
+    "Grid Y=12.60m (Horizontal) [4 Spans: 33 to 36]",
+    "Grid Y=8.00m (Horizontal) [4 Spans: 29 to 32]",
+    "Grid Y=4.20m (Horizontal) [4 Spans: 25 to 28]",
+    "Grid Y=0.00m (Horizontal) [4 Spans: 21 to 24]",
+    "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]",
+    "Grid X=2.50m (Vertical) [1 Spans: 52 to 52]",
+    "Grid X=5.00m (Vertical) [3 Spans: 40 to 42]",
+    "Grid X=9.50m (Vertical) [3 Spans: 43 to 45]",
+    "Grid X=14.00m (Vertical) [3 Spans: 46 to 48]",
+    "Grid X=18.20m (Vertical) [3 Spans: 49 to 51]",
+    "Skewed Slope=0.84 (Inclined) [1 Spans: 54 to 54]",
+    "Standalone Beam 53 (Elevation Z: 2.60m to 3.20m)"
+   ],
    "chains": {
     "Grid X=0.00m (Vertical) [3 Spans: 37 to 39]": [
      "37",
@@ -12233,6 +12289,9 @@
    }
   },
   "circular_column": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
      "1"
@@ -12382,6 +12441,9 @@
    }
   },
   "relax_20d": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
      "1"
@@ -12541,6 +12603,9 @@
    }
   },
   "rule12_harmonize": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [4 Spans: 1 to 4]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [4 Spans: 1 to 4]": [
      "1",
@@ -13003,6 +13068,9 @@
    }
   },
   "rule13_continuity": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [4 Spans: 1 to 4]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [4 Spans: 1 to 4]": [
      "1",
@@ -13443,6 +13511,9 @@
    }
   },
   "rule8_3l": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
      "1"
@@ -13592,6 +13663,9 @@
    }
   },
   "secondary_only": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
    "chains": {
     "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
      "1"
