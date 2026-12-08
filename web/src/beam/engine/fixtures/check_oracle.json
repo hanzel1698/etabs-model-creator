@@ -5,6 +5,7 @@
     "1",
     [
      "• [Rule 1] Top rebar diameters are not from the same family (Left: 12mm, Middle: 12mm, Right: 16mm).",
+     "• [Rule 2] Bottom rebars must be identical across Left, Middle, and Right (Left: '3#20(B1)+2#16(B2)', Middle: '4#16', Right: '3#20(B1)+2#16(B2)').",
      "• [Rule 3] Joint Cohesion Violation (Secondary Beam Joint): Current beam 1's Top Right rebar ('3#16(T1)+2#12(T2)') must be identical to right beam 2's Top Left rebar ('3#20').",
      "• [Rule 3] Joint Compatibility Violation (Secondary Beam Joint): Succeeding beam 2's Top Left rebar '3#20' requires diameter(s) [20] in Layer 1, but current beam 1's Top Right rebar ('3#16(T1)+2#12(T2)') only has diameter(s) [16] in Layer 1."
     ]
@@ -183,7 +184,7 @@
    "BotRebarArea_mid": 1344.0,
    "BotRebar_i": "3#20(B1)+2#16(B2)",
    "BotRebar_j": "3#20(B1)+2#16(B2)",
-   "BotRebar_mid": "3#20(B1)+2#16(B2)",
+   "BotRebar_mid": "4#16",
    "Depth": 450.0,
    "Label": "1",
    "MaxAllowedDia": 20.0,

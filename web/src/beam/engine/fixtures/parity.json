@@ -12440,6 +12440,552 @@
     "min_diff_stirrups": 0.0
    }
   },
+  "harmonize_mid_widened": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [3 Spans: 1 to 3]"
+   ],
+   "chains": {
+    "Grid Y=0.00m (Horizontal) [3 Spans: 1 to 3]": [
+     "1",
+     "2",
+     "3"
+    ]
+   },
+   "checks": {
+    "Grid Y=0.00m (Horizontal) [3 Spans: 1 to 3]": [
+     [
+      "1",
+      [
+       "\u2022 [Rule 1] Top rebar diameters are not from the same family (Left: 25mm, Middle: 25mm, Right: 16mm).",
+       "\u2022 [Rule 3] Joint Cohesion Violation above Column 11: Current beam 1's Top Right rebar ('3#16(T1)+3#16(T2)') must be identical to right beam 2's Top Left rebar ('2#20+1#16').",
+       "\u2022 [Rule 3] Joint Compatibility Violation: Succeeding beam 2's Top Left rebar '2#20+1#16' requires diameter(s) [16, 20] in Layer 1, but current beam 1's Top Right rebar ('3#16(T1)+3#16(T2)') only has diameter(s) [16] in Layer 1.",
+       "\u2022 [IS 13920 20d Rule] Left Column '10' dimension (230 mm) is less than 20 * largest left bar dia (500 mm for #25)."
+      ]
+     ],
+     [
+      "2",
+      [
+       "\u2022 [Rule 9] Top Middle rebar '3#20(T1)+3#16(T2) (Insufficient!)' is not a valid subset of Left support '2#20+1#16' (allowed: 2#20, 2#20+1#16).",
+       "\u2022 [Rule 3] Joint Cohesion Violation above Column 11: Left beam 1's Top Right rebar ('3#16(T1)+3#16(T2)') must be identical to current beam 2's Top Left rebar ('2#20+1#16').",
+       "\u2022 [Rule 3] Joint Compatibility Violation: Current beam 2's Top Left rebar '2#20+1#16' requires diameter(s) [16, 20] in Layer 1, but preceding beam 1's Top Right rebar '3#16(T1)+3#16(T2)' only has diameter(s) [16] in Layer 1."
+      ]
+     ],
+     [
+      "3",
+      [
+       "\u2022 [Rule 1] Top rebar diameters are not from the same family (Left: 20mm, Middle: 20mm, Right: 25mm).",
+       "\u2022 [IS 13920 20d Rule] Right Column '13' dimension (400 mm) is less than 20 * largest right bar dia (500 mm for #25)."
+      ]
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "Angle": 0.0,
+     "Label": "1",
+     "Name": "1",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Beam",
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "2",
+     "Name": "2",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Beam",
+     "Xi": 5.0,
+     "Xj": 10.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "3",
+     "Name": "3",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Beam",
+     "Xi": 10.0,
+     "Xj": 15.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "10",
+     "Name": "10",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "11",
+     "Name": "11",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "12",
+     "Name": "12",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 10.0,
+     "Xj": 10.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "13",
+     "Name": "13",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 15.0,
+     "Xj": 15.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    }
+   ],
+   "results_in": {
+    "1": {
+     "Angle": 0.0,
+     "BotArea_i": 300,
+     "BotArea_j": 300,
+     "BotArea_mid": 400,
+     "Depth": 450.0,
+     "Label": "1",
+     "Name": "1",
+     "Shape": "Rectangular",
+     "ShearArea_i": 500,
+     "ShearArea_j": 500,
+     "ShearArea_mid": 500,
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "TopArea_i": 1900,
+     "TopArea_j": 1200,
+     "TopArea_mid": 900,
+     "Type": "Beam",
+     "Width": 300.0,
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    "10": {
+     "Angle": 0.0,
+     "Depth": 230.0,
+     "Label": "10",
+     "Name": "10",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 230.0,
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "11": {
+     "Angle": 0.0,
+     "Depth": 450.0,
+     "Label": "11",
+     "Name": "11",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 450.0,
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "12": {
+     "Angle": 0.0,
+     "Depth": 450.0,
+     "Label": "12",
+     "Name": "12",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 450.0,
+     "Xi": 10.0,
+     "Xj": 10.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "13": {
+     "Angle": 0.0,
+     "Depth": 400.0,
+     "Label": "13",
+     "Name": "13",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 400.0,
+     "Xi": 15.0,
+     "Xj": 15.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "2": {
+     "Angle": 0.0,
+     "BotArea_i": 300,
+     "BotArea_j": 300,
+     "BotArea_mid": 400,
+     "Depth": 450.0,
+     "Label": "2",
+     "Name": "2",
+     "Shape": "Rectangular",
+     "ShearArea_i": 500,
+     "ShearArea_j": 500,
+     "ShearArea_mid": 500,
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "TopArea_i": 0,
+     "TopArea_j": 1200,
+     "TopArea_mid": 2800,
+     "Type": "Beam",
+     "Width": 300.0,
+     "Xi": 5.0,
+     "Xj": 10.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    "3": {
+     "Angle": 0.0,
+     "BotArea_i": 300,
+     "BotArea_j": 300,
+     "BotArea_mid": 400,
+     "Depth": 450.0,
+     "Label": "3",
+     "Name": "3",
+     "Shape": "Rectangular",
+     "ShearArea_i": 500,
+     "ShearArea_j": 500,
+     "ShearArea_mid": 500,
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "TopArea_i": 1500,
+     "TopArea_j": 1900,
+     "TopArea_mid": 1200,
+     "Type": "Beam",
+     "Width": 300.0,
+     "Xi": 10.0,
+     "Xj": 15.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    }
+   },
+   "results_out": {
+    "1": {
+     "AnchorageReviewFlag": true,
+     "AnchorageReviewNotes": [
+      "Top-Middle: required 900 mm\u00b2 not achievable within MaxAllowedDia=22mm; widened to '2#25' to meet demand \u2014 verify joint anchorage.",
+      "Top-Middle (harmonization): required 900 mm\u00b2 not achievable within MaxAllowedDia=22mm; widened to '2#25' to meet demand \u2014 verify joint anchorage.",
+      "Top-Middle (joint pass): required 900 mm\u00b2 not achievable within MaxAllowedDia=22mm; widened to '2#25' to meet demand \u2014 verify joint anchorage.",
+      "Bottom: required 1206 mm\u00b2 not achievable within MaxAllowedDia=12mm; bar diameter widened to meet structural demand \u2014 verify joint anchorage.",
+      "Top Left: provided '3#25(T1)+2#20(T2)' exceeds 20d anchorage cap (MaxAllowedDia=12mm) \u2014 verify joint anchorage/detailing.",
+      "Top Middle: provided '2#25' exceeds 20d anchorage cap (MaxAllowedDia=22mm) \u2014 verify joint anchorage/detailing.",
+      "Bottom: provided '3#16(B1)+3#16(B2)' exceeds 20d anchorage cap (MaxAllowedDia=12mm) \u2014 verify joint anchorage/detailing."
+     ],
+     "BotRebarArea_i": 1206.0,
+     "BotRebarArea_j": 1206.0,
+     "BotRebarArea_mid": 1206.0,
+     "BotRebar_i": "3#16(B1)+3#16(B2)",
+     "BotRebar_j": "3#16(B1)+3#16(B2)",
+     "BotRebar_mid": "3#16(B1)+3#16(B2)",
+     "MaxAllowedDia": 11.5,
+     "MaxAllowedDia_i": 11.5,
+     "MaxAllowedDia_j": 22.5,
+     "ShearArea_i_prov": 1005.0,
+     "ShearArea_j_prov": 1005.0,
+     "ShearArea_mid_prov": 670.0,
+     "Stirrup_i": "#8@100 2L",
+     "Stirrup_j": "#8@100 2L",
+     "Stirrup_mid": "#8@150 2L",
+     "TopRebarArea_i": 2100.0,
+     "TopRebarArea_j": 1206.0,
+     "TopRebarArea_mid": 981.0,
+     "TopRebar_i": "3#25(T1)+2#20(T2)",
+     "TopRebar_j": "3#16(T1)+3#16(T2)",
+     "TopRebar_mid": "2#25"
+    },
+    "2": {
+     "AnchorageReviewFlag": false,
+     "AnchorageReviewNotes": [],
+     "BotRebarArea_i": 1005.0,
+     "BotRebarArea_j": 1005.0,
+     "BotRebarArea_mid": 1005.0,
+     "BotRebar_i": "3#16(B1)+2#16(B2)",
+     "BotRebar_j": "3#16(B1)+2#16(B2)",
+     "BotRebar_mid": "3#16(B1)+2#16(B2)",
+     "MaxAllowedDia": 22.5,
+     "MaxAllowedDia_i": 22.5,
+     "MaxAllowedDia_j": 22.5,
+     "ShearArea_i_prov": 1005.0,
+     "ShearArea_j_prov": 1005.0,
+     "ShearArea_mid_prov": 670.0,
+     "Stirrup_i": "#8@100 2L",
+     "Stirrup_j": "#8@100 2L",
+     "Stirrup_mid": "#8@150 2L",
+     "TopRebarArea_i": 829.0,
+     "TopRebarArea_j": 1545.0,
+     "TopRebarArea_mid": 1545.0,
+     "TopRebar_i": "2#20+1#16",
+     "TopRebar_j": "3#20(T1)+3#16(T2)",
+     "TopRebar_mid": "3#20(T1)+3#16(T2) (Insufficient!)"
+    },
+    "3": {
+     "AnchorageReviewFlag": true,
+     "AnchorageReviewNotes": [
+      "Top Right: provided '3#25(T1)+2#20(T2)' exceeds 20d anchorage cap (MaxAllowedDia=20mm) \u2014 verify joint anchorage/detailing."
+     ],
+     "BotRebarArea_i": 1206.0,
+     "BotRebarArea_j": 1206.0,
+     "BotRebarArea_mid": 1206.0,
+     "BotRebar_i": "3#16(B1)+3#16(B2)",
+     "BotRebar_j": "3#16(B1)+3#16(B2)",
+     "BotRebar_mid": "3#16(B1)+3#16(B2)",
+     "MaxAllowedDia": 20.0,
+     "MaxAllowedDia_i": 22.5,
+     "MaxAllowedDia_j": 20.0,
+     "ShearArea_i_prov": 1005.0,
+     "ShearArea_j_prov": 1005.0,
+     "ShearArea_mid_prov": 670.0,
+     "Stirrup_i": "#8@100 2L",
+     "Stirrup_j": "#8@100 2L",
+     "Stirrup_mid": "#8@150 2L",
+     "TopRebarArea_i": 1545.0,
+     "TopRebarArea_j": 2100.0,
+     "TopRebarArea_mid": 1545.0,
+     "TopRebar_i": "3#20(T1)+3#16(T2)",
+     "TopRebar_j": "3#25(T1)+2#20(T2)",
+     "TopRebar_mid": "3#20(T1)+3#16(T2)"
+    }
+   },
+   "settings": {
+    "enforce_20d_rule": true,
+    "excluded": [],
+    "min_diff_longitudinal": 0.0,
+    "min_diff_stirrups": 0.0
+   }
+  },
+  "mid_over_cap": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
+   "chains": {
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+     "1"
+    ]
+   },
+   "checks": {
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+     [
+      "1",
+      [
+       "\u2022 [IS 13920 20d Rule] Left Column '10' dimension (300 mm) is less than 20 * largest left bar dia (320 mm for #16).",
+       "\u2022 [IS 13920 20d Rule] Right Column '11' dimension (300 mm) is less than 20 * largest right bar dia (320 mm for #16)."
+      ]
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "Angle": 0.0,
+     "Label": "1",
+     "Name": "1",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Beam",
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "10",
+     "Name": "10",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "11",
+     "Name": "11",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    }
+   ],
+   "results_in": {
+    "1": {
+     "Angle": 0.0,
+     "BotArea_i": 300,
+     "BotArea_j": 300,
+     "BotArea_mid": 400,
+     "Depth": 450.0,
+     "Label": "1",
+     "Name": "1",
+     "Shape": "Rectangular",
+     "ShearArea_i": 500,
+     "ShearArea_j": 500,
+     "ShearArea_mid": 500,
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "TopArea_i": 500,
+     "TopArea_j": 500,
+     "TopArea_mid": 1500,
+     "Type": "Beam",
+     "Width": 300.0,
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    "10": {
+     "Angle": 0.0,
+     "Depth": 300.0,
+     "Label": "10",
+     "Name": "10",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 300.0,
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "11": {
+     "Angle": 0.0,
+     "Depth": 300.0,
+     "Label": "11",
+     "Name": "11",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 300.0,
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    }
+   },
+   "results_out": {
+    "1": {
+     "AnchorageReviewFlag": true,
+     "AnchorageReviewNotes": [
+      "Top Left: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Top Right: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Top Middle: provided '2#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Bottom: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing."
+     ],
+     "BotRebarArea_i": 603.0,
+     "BotRebarArea_j": 603.0,
+     "BotRebarArea_mid": 603.0,
+     "BotRebar_i": "3#16",
+     "BotRebar_j": "3#16",
+     "BotRebar_mid": "3#16",
+     "MaxAllowedDia": 15.0,
+     "MaxAllowedDia_i": 15.0,
+     "MaxAllowedDia_j": 15.0,
+     "ShearArea_i_prov": 1005.0,
+     "ShearArea_j_prov": 1005.0,
+     "ShearArea_mid_prov": 670.0,
+     "Stirrup_i": "#8@100 2L",
+     "Stirrup_j": "#8@100 2L",
+     "Stirrup_mid": "#8@150 2L",
+     "TopRebarArea_i": 603.0,
+     "TopRebarArea_j": 603.0,
+     "TopRebarArea_mid": 402.0,
+     "TopRebar_i": "3#16",
+     "TopRebar_j": "3#16",
+     "TopRebar_mid": "2#16 (Insufficient!)"
+    }
+   },
+   "settings": {
+    "enforce_20d_rule": true,
+    "excluded": [],
+    "min_diff_longitudinal": 0.0,
+    "min_diff_stirrups": 0.0
+   }
+  },
   "relax_20d": {
    "chain_order": [
     "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
@@ -13653,6 +14199,171 @@
      "TopRebar_i": "3#20(T1)+3#16(T2)",
      "TopRebar_j": "2#20+1#16",
      "TopRebar_mid": "3#20(T1)+3#16(T2)"
+    }
+   },
+   "settings": {
+    "enforce_20d_rule": true,
+    "excluded": [],
+    "min_diff_longitudinal": 0.0,
+    "min_diff_stirrups": 0.0
+   }
+  },
+  "rule8_shortfall": {
+   "chain_order": [
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]"
+   ],
+   "chains": {
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+     "1"
+    ]
+   },
+   "checks": {
+    "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+     [
+      "1",
+      [
+       "\u2022 [IS 13920 20d Rule] Left Column '10' dimension (300 mm) is less than 20 * largest left bar dia (320 mm for #16).",
+       "\u2022 [IS 13920 20d Rule] Right Column '11' dimension (300 mm) is less than 20 * largest right bar dia (320 mm for #16)."
+      ]
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "Angle": 0.0,
+     "Label": "1",
+     "Name": "1",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Beam",
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "10",
+     "Name": "10",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    {
+     "Angle": 0.0,
+     "Label": "11",
+     "Name": "11",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    }
+   ],
+   "results_in": {
+    "1": {
+     "Angle": 0.0,
+     "BotArea_i": 300,
+     "BotArea_j": 300,
+     "BotArea_mid": 400,
+     "Depth": 450.0,
+     "Label": "1",
+     "Name": "1",
+     "Shape": "Rectangular",
+     "ShearArea_i": 2400,
+     "ShearArea_j": 2400,
+     "ShearArea_mid": 2400,
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "TopArea_i": 500,
+     "TopArea_j": 500,
+     "TopArea_mid": 1500,
+     "Type": "Beam",
+     "Width": 300.0,
+     "Xi": 0.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 3.2,
+     "Zj": 3.2
+    },
+    "10": {
+     "Angle": 0.0,
+     "Depth": 300.0,
+     "Label": "10",
+     "Name": "10",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 300.0,
+     "Xi": 0.0,
+     "Xj": 0.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    },
+    "11": {
+     "Angle": 0.0,
+     "Depth": 300.0,
+     "Label": "11",
+     "Name": "11",
+     "Shape": "Rectangular",
+     "Story_i": 3.2,
+     "Story_j": 3.2,
+     "Type": "Column",
+     "Width": 300.0,
+     "Xi": 5.0,
+     "Xj": 5.0,
+     "Yi": 0.0,
+     "Yj": 0.0,
+     "Zi": 0.0,
+     "Zj": 3.2
+    }
+   },
+   "results_out": {
+    "1": {
+     "AnchorageReviewFlag": true,
+     "AnchorageReviewNotes": [
+      "Top Left: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Top Right: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Top Middle: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing.",
+      "Bottom: provided '3#16' exceeds 20d anchorage cap (MaxAllowedDia=15mm) \u2014 verify joint anchorage/detailing."
+     ],
+     "BotRebarArea_i": 603.0,
+     "BotRebarArea_j": 603.0,
+     "BotRebarArea_mid": 603.0,
+     "BotRebar_i": "3#16",
+     "BotRebar_j": "3#16",
+     "BotRebar_mid": "3#16",
+     "MaxAllowedDia": 15.0,
+     "MaxAllowedDia_i": 15.0,
+     "MaxAllowedDia_j": 15.0,
+     "ShearArea_i_prov": 2617.0,
+     "ShearArea_j_prov": 2617.0,
+     "ShearArea_mid_prov": 2617.0,
+     "Stirrup_i": "#10@90 3L",
+     "Stirrup_j": "#10@90 3L",
+     "Stirrup_mid": "#10@90 3L",
+     "TopRebarArea_i": 603.0,
+     "TopRebarArea_j": 603.0,
+     "TopRebarArea_mid": 603.0,
+     "TopRebar_i": "3#16",
+     "TopRebar_j": "3#16",
+     "TopRebar_mid": "3#16 (Insufficient!)"
     }
    },
    "settings": {
