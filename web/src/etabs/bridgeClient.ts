@@ -1,4 +1,6 @@
-import type { FrameSection, Grid, LoadPattern, Material, RefPlane, SlabSection, Story } from '../model/types';
+import type { Demand, FrameSection, Grid, LoadPattern, Material, RefPlane, SlabSection, Story } from '../model/types';
+
+export type { Demand };
 
 export const DEFAULT_BRIDGE = 'http://127.0.0.1:8765';
 
@@ -140,14 +142,6 @@ export interface VerifyResult {
   ok: boolean;
   log: string[];
   unowned: Unowned[];
-}
-
-/** required steel at i / mid / j: flexure mm², shear mm²/m; DataWarnings as in FPG */
-export interface Demand {
-  TopArea_i: number; TopArea_mid: number; TopArea_j: number;
-  BotArea_i: number; BotArea_mid: number; BotArea_j: number;
-  ShearArea_i: number; ShearArea_mid: number; ShearArea_j: number;
-  DataWarnings?: string[];
 }
 
 export interface BeamDesignResult {
