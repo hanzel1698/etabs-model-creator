@@ -187,6 +187,7 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
   const logOpen = useLog((s) => s.open);
   const colorBy = useApp((s) => s.colorBy);
   const inStair = useApp((s) => !!s.activeStair);
+  const beamDesign = useApp((s) => s.beamDesignOpen);
   const { frames, slabs, joints } = useLoadTargets();
   const st = useApp.getState;
   const none = !sel.length;
@@ -297,7 +298,13 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
         { label: 'Joint load…', disabled: !joints, title: 'Assign a force or moment to the selected nodes (Alt+drag selects nodes)', run: () => openDialog({ kind: 'jointLoad' }) },
       ],
     },
-    { label: 'ETABS', items: [{ label: 'ETABS link…', title: 'Connect to ETABS, push the model or import from it', run: () => openDialog({ kind: 'etabs' }) }] },
+    {
+      label: 'ETABS',
+      items: [
+        { label: 'ETABS link…', title: 'Connect to ETABS, push the model or import from it', run: () => openDialog({ kind: 'etabs' }) },
+        { label: 'Beam design', checked: beamDesign, disabled: inStair, title: 'Design beam rebar from the ETABS concrete design (Framing Plan Generator rules); the building is read-only meanwhile', run: () => (beamDesign ? st().exitBeamDesign() : st().enterBeamDesign()) },
+      ],
+    },
   ];
   if (inStair)
     menus.push({

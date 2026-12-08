@@ -15,6 +15,7 @@ import { columnOn, emptyModel } from './model/types';
 import { fmt } from './model/geom';
 import { startSessionLog, log, toggleLog, useLog } from './log/sessionLog';
 import { LogPanel } from './ui/LogPanel';
+import { BeamDesignPanel } from './ui/BeamDesignPanel';
 import { IssueBadge, watchIssues } from './ui/Checks';
 import { ElevView } from './elev/ElevView';
 import { SectionPane } from './bath/SectionPane';
@@ -36,6 +37,7 @@ export function App() {
   const panel = useApp((s) => s.panel);
   const toast = useApp((s) => s.toast);
   const checking = useApp((s) => s.checking);
+  const beamDesign = useApp((s) => s.beamDesignOpen);
   const ortho = useApp((s) => s.ortho);
   const stairName = useApp((s) => s.model.stairs.find((r) => r.id === s.activeStair)?.name);
   // entering or leaving a stair frames its box (or the building) in the plan
@@ -187,6 +189,12 @@ export function App() {
             <button onClick={() => useApp.getState().exitStair()}>Back to model</button>
           </div>
         )}
+        {beamDesign && (
+          <div className="stair-bar">
+            Beam design <span className="muted">· building read-only · select beams to see their rebar</span>
+            <button onClick={() => useApp.getState().exitBeamDesign()}>Back to model</button>
+          </div>
+        )}
         {checking && (
           <div className="stair-bar">
             Checking mode: <span className="muted">click or box columns, beams and slabs to tick them off (again to untick)</span>
@@ -195,6 +203,7 @@ export function App() {
         )}
         {toast && <div className="toast">{toast}</div>}
         <MeasureBox />
+        <BeamDesignPanel />
         <LogPanel />
       </div>
       <RightPanel />
