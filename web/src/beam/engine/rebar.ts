@@ -33,7 +33,7 @@ export type ColumnResult = { Width?: number; Depth?: number; Shape?: string; Ang
 export function pyRound(x: number, n = 0): number {
   if (!Number.isFinite(x) || Math.abs(x) >= 1e21) return x;
   const abs = Math.abs(x);
-  const exact = abs.toFixed(100); // the double's exact decimal expansion (|x| >= ~1e-48 here)
+  const exact = abs.toFixed(100); // exact for |x| ≥ 2^-48; ties need |x| ≥ 5e-(n+1)
   const dot = exact.indexOf('.');
   const kept = exact.slice(0, dot + 1 + n);
   const rest = exact.slice(dot + 1 + n);
@@ -156,11 +156,14 @@ const DEFAULT_EXCLUDED_BOTTOM = new Set([
   '2#25+1#16', '4#20', '2#25+2#16', '4#25', '4#25(B1)+2#20(B2)', '4#25(B1)+4#25(B2)+2#25(B3)',
 ]);
 
-export const DEFAULT_REBAR_OPTIONS: RebarOption[] = FALLBACK.map((o) => {
-  const excluded_top = DEFAULT_EXCLUDED_TOP.has(o.comb);
-  const excluded_bottom = DEFAULT_EXCLUDED_BOTTOM.has(o.comb);
-  return { ...o, excluded_top, excluded_bottom, excluded: excluded_top && excluded_bottom };
-});
+// Frozen: callers share it, and choosePreferredMiddleOption sorts its argument in place.
+export const DEFAULT_REBAR_OPTIONS: readonly Readonly<RebarOption>[] = Object.freeze(
+  FALLBACK.map((o) => {
+    const excluded_top = DEFAULT_EXCLUDED_TOP.has(o.comb);
+    const excluded_bottom = DEFAULT_EXCLUDED_BOTTOM.has(o.comb);
+    return Object.freeze({ ...o, excluded_top, excluded_bottom, excluded: excluded_top && excluded_bottom });
+  }),
+);
 
 // ─── RebarCombo ───────────────────────────────────────────────────────────
 
@@ -234,7 +237,7 @@ export class RebarCombo {
  * The steel area a rebar combination provides, in mm2: the table first, then
  * the arithmetic. A string naming no bars scores zero, never a plausible area.
  */
-export function getProvAst(comb: string | null | undefined, cat: RebarOption[] = DEFAULT_REBAR_OPTIONS): number {
+export function getProvAst(comb: string | null | undefined, cat: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS): number {
   if (!comb || comb === 'None') return 0.0;
   const clean = stripInsufficient(String(comb)).trim();
   for (const opt of cat) if (opt.comb === clean) return Number(opt.ast);
@@ -327,7 +330,7 @@ export type RebarChoices = { topSupport: string[]; topMid: string[]; bottom: str
  * keep (T..)/(B..) layouts to their own face even when typed "both".
  */
 export function beamCardRebarChoices(
-  rebarOptions: RebarOption[] = DEFAULT_REBAR_OPTIONS,
+  rebarOptions: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS,
   stirrupOptions: StirrupOption[] = STIRRUP_OPTIONS,
 ): RebarChoices {
   const byArea = sortByKey([...rebarOptions], (o) => o.ast);
@@ -353,7 +356,7 @@ export function choicesForField(choices: RebarChoices, field: string): string[] 
 }
 
 /** beam_card_rebar_choices + choices_for_field in one call. */
-export const cellChoices = (field: string, cat: RebarOption[] = DEFAULT_REBAR_OPTIONS): string[] =>
+export const cellChoices = (field: string, cat: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS): string[] =>
   choicesForField(beamCardRebarChoices(cat), field);
 
 // ─── Layer queries ────────────────────────────────────────────────────────
@@ -437,14 +440,14 @@ export function selectLongitudinalRebar(
   isTop = true,
   minDiff = 0.0,
   maxAllowedDia = 999.0,
-  cat: RebarOption[] = DEFAULT_REBAR_OPTIONS,
+  cat: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS,
 ): [string, number] {
   const val = pyMax(orZero(req) + minDiff, 339.0);
   const compliantUnder = (dia: number) =>
     cat.filter(
       (o) => notExcluded(o, isTop) && !isFourBarOption(o.comb) && getMaxBarDiaInComb(o.comb) <= dia && fitsFace(o, isTop),
     );
-  const maxAst = (opts: RebarOption[]) =>
+  const maxAst = (opts: readonly RebarOption[]) =>
     opts.length ? opts.map((o) => Number(o.ast)).reduce((m, a) => pyMax(m, a)) : 0.0;
 
   // Dynamic 20d relaxation rule
@@ -501,7 +504,7 @@ export function selectLongitudinalRebarConstrained(
   targetDia: number,
   minDiff = 0.0,
   maxAllowedDia = 999.0,
-  cat: RebarOption[] = DEFAULT_REBAR_OPTIONS,
+  cat: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS,
 ): [string, number] {
   // If the target diameter itself violates the column constraint, cap it
   if (targetDia > maxAllowedDia) {
@@ -637,7 +640,7 @@ export function selectStirrupConstrainedV2(
  * count (when layer 1 is a single group), or the support combination itself.
  * `_cat` is accepted for a uniform signature; FPG's version reads no catalogue.
  */
-export function getAllowedMiddleOptions(supportComb: string | null | undefined, _cat?: RebarOption[]): string[] {
+export function getAllowedMiddleOptions(supportComb: string | null | undefined, _cat?: readonly RebarOption[]): string[] {
   if (!supportComb) return ['3#12'];
   const clean = stripInsufficient(supportComb).replaceAll(' ', '');
   const firstPart = clean.split('+')[0].replaceAll('(T1)', '');
@@ -656,7 +659,7 @@ export function getAllowedMiddleOptions(supportComb: string | null | undefined, 
  * Rule 14: the options both supports allow (left's order first). Falls back to
  * the left-only Rule 9 list when the two share nothing.
  */
-export function getAllowedMiddleOptionsBilateral(leftComb: string, rightComb: string, _cat?: RebarOption[]): string[] {
+export function getAllowedMiddleOptionsBilateral(leftComb: string, rightComb: string, _cat?: readonly RebarOption[]): string[] {
   const allowedLeft = getAllowedMiddleOptions(leftComb);
   const allowedRight = getAllowedMiddleOptions(rightComb);
   const ns = (x: string) => x.replaceAll(' ', '');
@@ -688,7 +691,7 @@ export function choosePreferredMiddleOption(
   candidates: RebarOption[],
   needs3Bars = false,
   midArea = 0.0,
-  cat: RebarOption[] = DEFAULT_REBAR_OPTIONS,
+  cat: readonly RebarOption[] = DEFAULT_REBAR_OPTIONS,
 ): RebarOption | null {
   if (!candidates.length) return null;
   const leftClean = leftComb.replaceAll(' ', '');

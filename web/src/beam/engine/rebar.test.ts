@@ -46,6 +46,9 @@ describe('catalogue matches FPG', () => {
   it('rebar options, default exclusions included', () => {
     expect(DEFAULT_REBAR_OPTIONS).toEqual(parity.rebar_options);
   });
+  it('the shared default cannot be reordered or edited', () => {
+    expect(Object.isFrozen(DEFAULT_REBAR_OPTIONS) && DEFAULT_REBAR_OPTIONS.every(Object.isFrozen)).toBe(true);
+  });
   it('stirrup options', () => {
     expect(STIRRUP_OPTIONS).toEqual(parity.stirrup_options);
   });
