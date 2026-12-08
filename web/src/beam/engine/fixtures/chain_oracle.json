@@ -1,0 +1,793 @@
+{
+ "gap_split": {
+  "chain_order": [
+   "Grid Y=4.00m (Horizontal) [1 Spans: 4 to 4]",
+   "Grid Y=0.00m (Horizontal) [2 Spans: 9 to 10]",
+   "Grid Y=0.00m (Horizontal) [1 Spans: 11 to 11] Line 2"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 11 to 11] Line 2": [
+    "3"
+   ],
+   "Grid Y=0.00m (Horizontal) [2 Spans: 9 to 10]": [
+    "1",
+    "2"
+   ],
+   "Grid Y=4.00m (Horizontal) [1 Spans: 4 to 4]": [
+    "4"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "9",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "10",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "11",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 11,
+    "Xj": 16,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.2,
+    "Zj": 3.2
+   }
+  ]
+ },
+ "half_way_names": {
+  "chain_order": [
+   "Grid Y=2.67m (Horizontal) [1 Spans: 4 to 4]",
+   "Grid Y=1.00m (Horizontal) [1 Spans: 3 to 3]",
+   "Grid Y=0.38m (Horizontal) [1 Spans: 2 to 2]",
+   "Grid Y=0.12m (Horizontal) [1 Spans: 1 to 1]",
+   "Grid X=-0.12m (Vertical) [1 Spans: 6 to 6]",
+   "Grid X=0.12m (Vertical) [1 Spans: 5 to 5]",
+   "Skewed Slope=0.13 (Inclined) [1 Spans: 7 to 7]"
+  ],
+  "chains": {
+   "Grid X=-0.12m (Vertical) [1 Spans: 6 to 6]": [
+    "6"
+   ],
+   "Grid X=0.12m (Vertical) [1 Spans: 5 to 5]": [
+    "5"
+   ],
+   "Grid Y=0.12m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Grid Y=0.38m (Horizontal) [1 Spans: 2 to 2]": [
+    "2"
+   ],
+   "Grid Y=1.00m (Horizontal) [1 Spans: 3 to 3]": [
+    "3"
+   ],
+   "Grid Y=2.67m (Horizontal) [1 Spans: 4 to 4]": [
+    "4"
+   ],
+   "Skewed Slope=0.13 (Inclined) [1 Spans: 7 to 7]": [
+    "7"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0.125,
+    "Yj": 0.125,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0.375,
+    "Yj": 0.375,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 1.005,
+    "Yj": 1.005,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 2.675,
+    "Yj": 2.675,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "5",
+    "Name": "5",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0.125,
+    "Xj": 0.125,
+    "Yi": 10,
+    "Yj": 15,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "6",
+    "Name": "6",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": -0.125,
+    "Xj": -0.125,
+    "Yi": 20,
+    "Yj": 25,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "7",
+    "Name": "7",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 6,
+    "Xj": 8,
+    "Yi": 0,
+    "Yj": 0.265,
+    "Zi": 3.2,
+    "Zj": 3.2
+   }
+  ]
+ },
+ "negative_and_skewed": {
+  "chain_order": [
+   "Grid Y=-3.00m (Horizontal) [2 Spans: 1 to 2]",
+   "Grid X=-2.00m (Vertical) [1 Spans: 3 to 3]",
+   "Skewed Slope=1.00 (Inclined) [2 Spans: 4 to 5]",
+   "Skewed Slope=1.00 (Inclined) [1 Spans: 6 to 6] Line 2"
+  ],
+  "chains": {
+   "Grid X=-2.00m (Vertical) [1 Spans: 3 to 3]": [
+    "3"
+   ],
+   "Grid Y=-3.00m (Horizontal) [2 Spans: 1 to 2]": [
+    "1",
+    "2"
+   ],
+   "Skewed Slope=1.00 (Inclined) [1 Spans: 6 to 6] Line 2": [
+    "6"
+   ],
+   "Skewed Slope=1.00 (Inclined) [2 Spans: 4 to 5]": [
+    "4",
+    "5"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": -10,
+    "Xj": -5,
+    "Yi": -3,
+    "Yj": -3,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": -5,
+    "Xj": 0,
+    "Yi": -3,
+    "Yj": -3,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": -2,
+    "Xj": -2,
+    "Yi": -8,
+    "Yj": -3,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 3,
+    "Yi": -1,
+    "Yj": 2,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "5",
+    "Name": "5",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 3,
+    "Xj": 6,
+    "Yi": 2,
+    "Yj": 5,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "6",
+    "Name": "6",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 10,
+    "Xj": 13,
+    "Yi": 9,
+    "Yj": 12,
+    "Zi": 3.2,
+    "Zj": 3.2
+   }
+  ]
+ },
+ "same_z_break": {
+  "chain_order": [
+   "Grid Y=4.00m (Horizontal) [3 Spans: 3 to 5]",
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]",
+   "Grid Y=0.00m (Horizontal) [1 Spans: 2 to 2] Line 2"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Grid Y=0.00m (Horizontal) [1 Spans: 2 to 2] Line 2": [
+    "2"
+   ],
+   "Grid Y=4.00m (Horizontal) [3 Spans: 3 to 5]": [
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 2.71,
+    "Zj": 2.71
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.02,
+    "Zj": 3.02
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "5",
+    "Name": "5",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 10,
+    "Xj": 15,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   }
+  ]
+ },
+ "sloped_beam": {
+  "chain_order": [
+   "Grid Y=4.00m (Horizontal) [1 Spans: 3 to 3]",
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]",
+   "Standalone Beam 2 (Elevation Z: 3.00m to 3.50m)"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Grid Y=4.00m (Horizontal) [1 Spans: 3 to 3]": [
+    "3"
+   ],
+   "Standalone Beam 2 (Elevation Z: 3.00m to 3.50m)": [
+    "2"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.0,
+    "Zj": 3.5
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   }
+  ]
+ },
+ "standalone_flat": {
+  "chain_order": [
+   "Grid Y=3.00m (Horizontal) [1 Spans: 4 to 4]",
+   "Grid Y=0.00m (Horizontal) [2 Spans: 1 to 2]",
+   "Standalone Beam 3 (Elevation Z: 2.50m to 2.50m)"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [2 Spans: 1 to 2]": [
+    "1",
+    "2"
+   ],
+   "Grid Y=3.00m (Horizontal) [1 Spans: 4 to 4]": [
+    "4"
+   ],
+   "Standalone Beam 3 (Elevation Z: 2.50m to 2.50m)": [
+    "3"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 10,
+    "Xj": 15,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 2.5,
+    "Zj": 2.5
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 3,
+    "Yj": 3,
+    "Zi": 3.2,
+    "Zj": 3.2
+   }
+  ]
+ },
+ "two_beam_line_sunken": {
+  "chain_order": [
+   "Grid Y=4.00m (Horizontal) [2 Spans: 3 to 4]",
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]",
+   "Standalone Beam 2 (Elevation Z: 2.00m to 2.00m)"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Grid Y=4.00m (Horizontal) [2 Spans: 3 to 4]": [
+    "3",
+    "4"
+   ],
+   "Standalone Beam 2 (Elevation Z: 2.00m to 2.00m)": [
+    "2"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 2.0,
+    "Zj": 2.0
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 5,
+    "Xj": 10,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   }
+  ]
+ },
+ "y_out_of_order": {
+  "chain_order": [
+   "Grid Y=0.00m (Horizontal) [1 Spans: 4 to 4]",
+   "Grid X=0.00m (Vertical) [3 Spans: 2 to 1]"
+  ],
+  "chains": {
+   "Grid X=0.00m (Vertical) [3 Spans: 2 to 1]": [
+    "2",
+    "3",
+    "1"
+   ],
+   "Grid Y=0.00m (Horizontal) [1 Spans: 4 to 4]": [
+    "4"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 0,
+    "Yi": 10,
+    "Yj": 15,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 0,
+    "Yi": 0,
+    "Yj": 5,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "3",
+    "Name": "3",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 0,
+    "Yi": 5,
+    "Yj": 10,
+    "Zi": 3.2,
+    "Zj": 3.2
+   },
+   {
+    "Angle": 0,
+    "Label": "4",
+    "Name": "4",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 3,
+    "Xj": 8,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.2,
+    "Zj": 3.2
+   }
+  ]
+ },
+ "z_tie_high_first": {
+  "chain_order": [
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]",
+   "Standalone Beam 2 (Elevation Z: 2.00m to 2.00m)"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Standalone Beam 2 (Elevation Z: 2.00m to 2.00m)": [
+    "2"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 3.0,
+    "Zj": 3.0
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 2.0,
+    "Zj": 2.0
+   }
+  ]
+ },
+ "z_tie_low_first": {
+  "chain_order": [
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]",
+   "Standalone Beam 2 (Elevation Z: 3.00m to 3.00m)"
+  ],
+  "chains": {
+   "Grid Y=0.00m (Horizontal) [1 Spans: 1 to 1]": [
+    "1"
+   ],
+   "Standalone Beam 2 (Elevation Z: 3.00m to 3.00m)": [
+    "2"
+   ]
+  },
+  "frames": [
+   {
+    "Angle": 0,
+    "Label": "1",
+    "Name": "1",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 0,
+    "Yj": 0,
+    "Zi": 2.0,
+    "Zj": 2.0
+   },
+   {
+    "Angle": 0,
+    "Label": "2",
+    "Name": "2",
+    "Story_i": 3.2,
+    "Story_j": 3.2,
+    "Type": "Beam",
+    "Xi": 0,
+    "Xj": 5,
+    "Yi": 4,
+    "Yj": 4,
+    "Zi": 3.0,
+    "Zj": 3.0
+   }
+  ]
+ }
+}

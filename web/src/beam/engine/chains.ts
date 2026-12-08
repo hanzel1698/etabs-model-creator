@@ -28,7 +28,7 @@ const SNAP_TOL = 0.15;
 type Key = ['X' | 'Y', number] | ['I', number, number];
 
 function chainName(key: Key, chain: Frame[], idx: number): string {
-  const desc = `${chain[0].Label} to ${chain[chain.length - 1].Label}`;
+  const desc = `${chain[0].Label ?? chain[0].Name} to ${chain[chain.length - 1].Label ?? chain[chain.length - 1].Name}`;
   const spans = chain.length;
   const suffix = idx > 1 ? ` Line ${idx}` : '';
   if (key[0] === 'X') {
@@ -104,7 +104,7 @@ export function groupCollinearBeams(frames: Frame[]): Record<string, Frame[]> {
     const flat: Frame[] = [];
     for (const b of sorted) {
       if (Math.abs(b.Zi - b.Zj) > 0.3 || Math.abs(b.Zi - mainZ) > 0.3 || Math.abs(b.Zj - mainZ) > 0.3)
-        chains.set(`Standalone Beam ${b.Label} (Elevation Z: ${pyFmt2(b.Zi)}m to ${pyFmt2(b.Zj)}m)`, [b]);
+        chains.set(`Standalone Beam ${b.Label ?? b.Name} (Elevation Z: ${pyFmt2(b.Zi)}m to ${pyFmt2(b.Zj)}m)`, [b]);
       else flat.push(b);
     }
 

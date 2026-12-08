@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import chainOracle from './fixtures/chain_oracle.json';
 import parity from './fixtures/parity.json';
 import { groupCollinearBeams, pyFmt2, type Frame } from './chains';
 
-const cases = parity.cases as unknown as Record<string, { frames: Frame[]; chains: Record<string, string[]>; chain_order: string[] }>;
+type Case = { frames: Frame[]; chains: Record<string, string[]>; chain_order: string[] };
+const cases: Record<string, Case> = {
+  ...(parity.cases as unknown as Record<string, Case>),
+  ...(chainOracle as unknown as Record<string, Case>),
+};
 
 describe('groupCollinearBeams', () => {
   it('chains match FPG for every case', () => {
@@ -27,6 +32,17 @@ describe('groupCollinearBeams', () => {
       'Grid X=0.00m (Vertical) [1 Spans: c to c]',
       'Standalone Beam d (Elevation Z: 2.00m to 2.00m)',
     ]);
+  });
+});
+
+describe('Label fallback', () => {
+  it('uses Name when Label is missing (FPG: info.get("Label", name))', () => {
+    const f: Frame = { Name: 'B7', Type: 'Beam', Xi: 0, Yi: 0, Zi: 3, Xj: 5, Yj: 0, Zj: 3 };
+    const g: Frame = { ...f, Name: 'B8', Zi: 2, Zj: 2 };
+    expect(Object.keys(groupCollinearBeams([f, { ...f, Name: 'B9', Xi: 0, Yi: 4, Xj: 5, Yj: 4 }, g]))).toContain(
+      'Standalone Beam B8 (Elevation Z: 2.00m to 2.00m)',
+    );
+    expect(Object.keys(groupCollinearBeams([f]))).toEqual(['Grid Y=0.00m (Horizontal) [1 Spans: B7 to B7]']);
   });
 });
 
