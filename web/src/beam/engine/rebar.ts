@@ -69,19 +69,19 @@ function pyFloat(s: string): number | null {
 }
 
 /** Python `int(s)`, or null where Python raises ValueError. */
-function pyInt(s: string): number | null {
+export function pyInt(s: string): number | null {
   const t = s.trim();
   return /^[+-]?\d(_?\d)*$/.test(t) ? Number(t.replace(/_/g, '')) : null;
 }
 
 /** Python tuple comparison over numbers. */
-function cmpTuple(a: readonly number[], b: readonly number[]): number {
+export function cmpTuple(a: readonly number[], b: readonly number[]): number {
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
   return a.length - b.length;
 }
 
 /** Python `list.sort(key=...)`: in place and stable (Array.prototype.sort is stable). */
-function sortByKey<T>(xs: T[], key: (x: T) => number | readonly number[]): T[] {
+export function sortByKey<T>(xs: T[], key: (x: T) => number | readonly number[]): T[] {
   const k = (x: T) => {
     const v = key(x);
     return typeof v === 'number' ? [v] : v;
@@ -416,9 +416,9 @@ export function getColumnDimParallelToBeam(col: ColumnResult | null | undefined,
 
 // ─── Longitudinal selection ───────────────────────────────────────────────
 
-const pyMax = (a: number, b: number) => (b > a ? b : a);
+export const pyMax = (a: number, b: number) => (b > a ? b : a);
 /** `(x or 0.0)` for a number-or-None; NaN stays NaN as in Python. */
-const orZero = (x: number | null | undefined) => (x == null || x === 0 ? 0.0 : x);
+export const orZero = (x: number | null | undefined) => (x == null || x === 0 ? 0.0 : x);
 
 function fitsFace(o: RebarOption, isTop: boolean): boolean {
   return o.type === 'both' || (isTop && o.type === 'top') || (!isTop && o.type === 'bot');
