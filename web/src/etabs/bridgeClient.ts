@@ -142,6 +142,20 @@ export interface VerifyResult {
   unowned: Unowned[];
 }
 
+/** required steel at i / mid / j: flexure mm², shear mm²/m; DataWarnings as in FPG */
+export interface Demand {
+  TopArea_i: number; TopArea_mid: number; TopArea_j: number;
+  BotArea_i: number; BotArea_mid: number; BotArea_j: number;
+  ShearArea_i: number; ShearArea_mid: number; ShearArea_j: number;
+  DataWarnings?: string[];
+}
+
+export interface BeamDesignResult {
+  demand: Record<string, Demand>;
+  warnings: string[];
+  designRan: boolean;
+}
+
 export const bridge = {
   status: () => call<BridgeStatus>('/status', undefined, 15000),
   attach: () => call<BridgeStatus>('/attach', {}, 30000),
@@ -153,5 +167,7 @@ export const bridge = {
   underlay: (path?: string) => call<{ cancelled?: boolean; path: string; name: string; dxf: string }>('/underlay', { path }, 900000),
   verify: (p: PushPayload) => call<VerifyResult>('/verify', p),
   /** keepGuids: ids the app owns; the bridge skips any named object that has one of them */
+  /** ids: app beam ids; demand comes back keyed by them */
+  beamDesign: (ids: string[]) => call<BeamDesignResult>('/beam-design', { ids }),
   remove: (b: { frames: string[]; areas: string[]; keepGuids: string[] }) => call<{ deleted: number; log: string[] }>('/delete', b),
 };
