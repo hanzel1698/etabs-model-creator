@@ -39,17 +39,12 @@ def payload(beam_section="B300x500", move_beam=False, drop=None):
              {"label": "1", "dir": "Y", "x1": -1500, "y1": 0, "x2": 7500, "y2": 0, "bubble": "start"},
              {"label": "2", "dir": "Y", "x1": -1500, "y1": 5000, "x2": 7500, "y2": 5000, "bubble": "start"}]
     return {"baseElevation": 0, "stories": stories, "updateStories": True, "grids": grids,
-            "frameSections": [{"name": "C400x400", "shape": "Rectangle", "t3": 400, "t2": 400, "material": "4000Psi", "fromEtabs": False},
-                              {"name": "B300x500", "shape": "Rectangle", "t3": 500, "t2": 300, "material": "4000Psi", "fromEtabs": False},
-                              {"name": "B300x600", "shape": "Rectangle", "t3": 600, "t2": 300, "material": "4000Psi", "fromEtabs": False}],
-            "slabSections": [{"name": "S150", "thickness": 150, "material": "4000Psi", "fromEtabs": False}],
             "frames": frames, "areas": areas, "deleteGuids": [], "supports": "fixed"}
 
 
 def with_loads(p, beam_udl=10.0, joint=True):
     """`p` plus load patterns and loads in the kN-mm form the web app sends (see web/src/etabs/mapping.ts)."""
-    q = dict(p, loads=True, loadPatterns=["Dead", "SDL", "Live"],
-             patterns=[{"name": "Dead", "type": 1, "selfWeight": 1}, {"name": "SDL", "type": 2, "selfWeight": 0}, {"name": "Live", "type": 3, "selfWeight": 0}])
+    q = dict(p, loads=True, loadPatterns=["Dead", "SDL", "Live"])
     udl = {"pattern": "SDL", "kind": "dist", "type": 1, "dir": 10, "rel": True, "d1": 0, "d2": 1, "v1": beam_udl / 1000, "v2": beam_udl / 1000}
     pt = {"pattern": "Live", "kind": "point", "type": 1, "dir": 10, "rel": False, "d1": 2000, "d2": 2000, "v1": 20, "v2": 20}
     loads = {"beam-Story1-1": [udl], "beam-Story2-1": [udl, pt]}
@@ -59,6 +54,15 @@ def with_loads(p, beam_udl=10.0, joint=True):
     q["jointLoads"] = [jl] if joint else []
     q["clearJoints"] = [] if joint else [{"x": 0, "y": 0, "z": 6000}]
     return q
+
+
+def define_sections(m):
+    """Sections come from ETABS (the bridge never creates them), so the test defines them the way a user would."""
+    if "4000Psi" not in B.lst(m.PropMaterial.GetNameList(0, [])[1]):
+        B.ok(m.PropMaterial.SetMaterial("4000Psi", 2), "SetMaterial")
+    for name, t3, t2 in (("C400x400", 400, 400), ("B300x500", 500, 300), ("B300x600", 600, 300)):
+        B.ok(m.PropFrame.SetRectangle(name, "4000Psi", t3, t2, -1, "", ""), f"SetRectangle {name}")
+    B.ok(m.PropArea.SetSlab("S150", 0, 1, "4000Psi", 150, -1, "", ""), "SetSlab S150")  # eSlabType.Slab, eShellType.ShellThin
 
 
 def base_restraints(m):
@@ -86,6 +90,8 @@ def main():
     B._etabs, B._sm = etabs, m
     try:
         print("status:", B.do_status(), flush=True)
+        B.ok(m.SetPresentUnits(B.KN_MM_C), "SetPresentUnits")
+        define_sections(m)
         p = payload()
         r = B.do_push(p)
         print("push 1:", {k: v for k, v in r.items() if k not in ("log", "pushedGuids")})
@@ -136,6 +142,7 @@ def main():
 
         # loads: patterns, a 10 kN/m beam load, a point load, slab loads and a joint load
         p4 = with_loads(p2)
+        B.ok(m.LoadPatterns.Add("SDL", 2, 0, True), "LoadPatterns.Add SDL")  # patterns come from ETABS, the bridge never creates them
         r = B.do_push(p4)
         print("push 4 (loads):", r["loads"], [x for x in r["log"] if "ERROR" in x or "WARNING" in x or "pattern" in x])
         assert r["loads"]["frames"] == 2 and r["loads"]["areas"] == 2 and r["loads"]["joints"] == 1, r["loads"]

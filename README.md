@@ -62,10 +62,10 @@ The hosted Pages build works the same way: it calls the bridge on `127.0.0.1:876
 - Objects you drew directly in ETABS are never touched, unless you import them. An imported element keeps its ETABS GUID as its id, so the app owns it from then on: pushes update it and deleting it in the app deletes it in ETABS. Importing gives an ETABS object a new GUID if it has none.
 - Reference planes: ETABS has no API object for them, so the bridge edits the **Grid Definitions - Reference Planes** table (`DatabaseTables`), as it does for grids. **Replace reference planes** replaces the planes of the main grid system and leaves other grid systems' planes alone. With it ticked, **Verify** also compares them.
 - Supports: the push option (Fixed / Pinned / None) restrains the bottom joint of every column at the base elevation on each push; None leaves joint restraints untouched.
-- Sections created in the app are created in ETABS (rectangular, circular and slab). Sections imported from ETABS are left as they are.
+- Sections come from ETABS: define them there and import them. The bridge never creates or changes a section; an element whose section ETABS lacks is reported and fails.
 - ETABS only allows story replacement (`SetStories_2`) on a model with no objects. Otherwise, import the stories from ETABS first.
 - Loads:
-  - **Patterns.** Each app pattern is created with `LoadPatterns.Add`, which also creates its linear static case. Its type and self-weight are kept up to date. Patterns are never deleted in ETABS.
+  - **Patterns.** Load patterns come from ETABS: define them there and import them. The bridge never creates, changes or deletes a pattern; loads in a pattern ETABS lacks are reported, not assigned.
   - **Frame loads** use `FrameObj.SetLoadDistributed` / `SetLoadPoint`.
   - **Slab loads** use `AreaObj.SetLoadUniform`.
   - **Joint loads** use `PointObj.SetLoadForce` on the ETABS joint at the node's position (story level).

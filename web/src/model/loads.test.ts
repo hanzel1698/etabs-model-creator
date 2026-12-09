@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addBeams, addColumns, anyFilter, joinBeams, joinColumns, matchElements, mergeSlabs, moveIds, replicate, splitSlabsByBeams } from './ops';
 import { checkModel } from './checks';
-import { assignFrameLoad, assignJointLoad, assignShellLoad, deletePattern, frameLoadKey, partialUniform, pasteLoads, patternUse, removeLoad, renamePattern, shellLoadKey, usedLoadValues } from './loads';
+import { assignFrameLoad, assignJointLoad, assignShellLoad, deletePattern, frameLoadKey, partialUniform, pasteLoads, patternUse, removeLoad, shellLoadKey, usedLoadValues } from './loads';
 import { emptyModel, type FrameLoad, type Model, type ShellLoad } from './types';
 import { jointKeys, toPayload } from '../etabs/mapping';
 
@@ -80,17 +80,15 @@ describe('assigning loads', () => {
 });
 
 describe('patterns', () => {
-  it('renames and deletes through every load', () => {
+  it('deletes through every load', () => {
     let m = frame();
     m = assignFrameLoad(m, [m.beams[0].id], udl('SDL', 5), 'add');
     m = assignShellLoad(m, ['s1'], sdl(1.5), 'add');
     m = assignJointLoad(m, ['Story1'], [{ x: 0, y: 0 }], { pattern: 'SDL', f: [0, 0, -1, 0, 0, 0] }, 'add');
     expect(patternUse(m, 'SDL')).toBe(3);
-    expect(renamePattern(m, 'SDL', 'live')).toBe(m); // name taken (case-insensitive)
-    m = renamePattern(m, 'SDL', 'Finishes');
-    expect([m.beams[0].loads![0].pattern, m.slabs[0].loads![0].pattern, m.jointLoads[0].pattern]).toEqual(['Finishes', 'Finishes', 'Finishes']);
-    m = deletePattern(m, 'Finishes');
-    expect(patternUse(m, 'Finishes')).toBe(0);
+    m = deletePattern(m, 'SDL');
+    expect(patternUse(m, 'SDL')).toBe(0);
+    expect(m.jointLoads).toEqual([]);
     expect(m.beams[0].loads).toBeUndefined();
     expect(m.loadPatterns.map((p) => p.name)).toEqual(['Dead', 'Live']);
   });
@@ -168,7 +166,6 @@ describe('load payload', () => {
     expect(p.areas[0].loads[0].dir).toBe(10);
     expect(p.areas[0].loads[0].value).toBeCloseTo(1.5e-6);
     expect(p.jointLoads).toEqual([{ x: 0, y: 0, z: 6000, pattern: 'Dead', f: [0, 0, -50, 2000, 0, 0] }]);
-    expect(p.patterns.map((x) => `${x.name}:${x.type}:${x.selfWeight}`)).toEqual(['Dead:1:1', 'SDL:2:0', 'Live:3:0']);
   });
 
   it('sends a uniform load over part of a beam as one segment with equal end values', () => {

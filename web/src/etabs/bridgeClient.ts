@@ -95,8 +95,6 @@ export interface PushPayload {
   grids: Omit<Grid, 'id'>[] | null;
   /** null leaves ETABS' reference planes alone; a list replaces them */
   refPlanes: Omit<RefPlane, 'id'>[] | null;
-  frameSections: FrameSection[]; // app-defined sections to create
-  slabSections: SlabSection[];
   frames: { guid: string; kind: 'column' | 'beam'; x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; section: string; angle: number; story: string; loads: FrameLoadOut[] }[];
   areas: { guid: string; pts: { x: number; y: number; z: number }[]; section: string; story: string; loads: AreaLoadOut[] }[];
   deleteGuids: string[];
@@ -104,8 +102,6 @@ export interface PushPayload {
   supports: Supports;
   /** push load patterns and loads */
   loads: boolean;
-  /** patterns to create or update in ETABS (ETABS load pattern type codes) */
-  patterns: { name: string; type: number; selfWeight: number }[];
   /** every pattern whose loads the app manages (app and imported patterns); loads in others are left alone */
   loadPatterns: string[];
   jointLoads: JointLoadOut[];

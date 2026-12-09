@@ -5,7 +5,6 @@ import { Modal, StoryChecks } from './Dialogs';
 import { toast, useApp } from '../model/store';
 import { cachedStoryNodes, isNodeId } from '../model/ops';
 import {
-  addPattern,
   assignFrameLoad,
   assignJointLoad,
   assignShellLoad,
@@ -19,13 +18,11 @@ import {
   partialUniform,
   patternUse,
   removeLoad,
-  renamePattern,
   shellLoadKey,
-  updatePattern,
   usedLoadValues,
   type AssignMode,
 } from '../model/loads';
-import { LEVEL_TOL, levelZ, PATTERN_TYPES, storyElevations, type Beam, type FrameLoad, type LoadDir, type LoadPattern, type Model, type Pt, type Slab, type Vec6 } from '../model/types';
+import { LEVEL_TOL, levelZ, storyElevations, type Beam, type FrameLoad, type LoadDir, type LoadPattern, type Model, type Pt, type Slab, type Vec6 } from '../model/types';
 import { dist, distToSeg, fmt, polyArea } from '../model/geom';
 import { HDPE_TANKS, hdpeTankLoad, rccTankLoad, type TankPartitions, type TankRoof } from '../model/waterTank';
 import { recentValues, rememberValues } from './recentValues';
@@ -85,64 +82,35 @@ export function PatternPicker() {
 
 // ---------- patterns ----------
 
-type Row = LoadPattern & { orig: string };
-
 export function LoadPatternsDialog() {
   const model = useApp((s) => s.model);
-  const [rows, setRows] = useState<Row[]>(() => model.loadPatterns.map((p) => ({ ...p, orig: p.name })));
-  const up = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const gone = model.loadPatterns.filter((p) => !rows.some((r) => r.orig === p.name));
+  const [rows, setRows] = useState<LoadPattern[]>(model.loadPatterns);
+  const gone = model.loadPatterns.filter((p) => !rows.includes(p));
   const lost = gone.reduce((s, p) => s + patternUse(model, p.name), 0);
   const save = () => {
-    const names = rows.map((r) => r.name.trim().toLowerCase());
-    if (new Set(names).size !== names.length || names.some((n) => !n)) return toast('Pattern names must be unique and not empty.');
     if (lost && !confirm(`Deleting ${gone.map((p) => p.name).join(', ')} also deletes the ${lost} load${lost === 1 ? '' : 's'} assigned in ${gone.length === 1 ? 'it' : 'them'}. Continue?`)) return;
-    useApp.getState().commit((m) => {
-      let out = m;
-      for (const p of gone) out = deletePattern(out, p.name);
-      // rename through temporary names so swaps (A↔B) work
-      const tmp = rows.map((r, i) => ({ r, t: `__tmp${i}` }));
-      for (const { r, t } of tmp) if (out.loadPatterns.some((p) => p.name === r.orig)) out = renamePattern(out, r.orig, t);
-      for (const { r, t } of tmp) {
-        const name = r.name.trim();
-        if (out.loadPatterns.some((p) => p.name === t)) out = renamePattern(out, t, name);
-        else out = addPattern(out, { name, type: r.type, selfWeight: r.selfWeight });
-        out = updatePattern(out, name, { type: r.type, selfWeight: r.selfWeight });
-      }
-      const order = rows.map((r) => r.name.trim());
-      return { ...out, loadPatterns: [...out.loadPatterns].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)) };
-    });
+    if (gone.length) useApp.getState().commit((m) => gone.reduce((out, p) => deletePattern(out, p.name), m));
     closeDialog();
-  };
-  const add = () => {
-    let k = rows.length + 1;
-    while (rows.some((r) => r.name === `Pattern${k}`)) k++;
-    setRows([...rows, { name: `Pattern${k}`, type: 'Other', selfWeight: 0, orig: `__new${k}${Date.now()}` }]);
   };
   return (
     <Modal title="Load patterns" footer={<><button onClick={closeDialog}>Cancel</button><button className="primary" onClick={save}>Save</button></>}>
-      <div className="small muted">Pushing creates each pattern in ETABS with a linear static load case of the same name. Usually only Dead carries self-weight (multiplier 1).</div>
+      <div className="small muted">Load patterns come from ETABS: define them there, then use Import from ETABS with Load patterns ticked. A pattern marked missing is not in ETABS, so its loads are not pushed.</div>
       <table className="grid">
         <thead>
           <tr><th>Name</th><th>Type</th><th>Self-weight ×</th><th>Loads</th><th></th></tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.orig}>
-              <td><input type="text" value={r.name} onChange={(e) => up(i, { name: e.target.value })} /></td>
-              <td>
-                <select value={r.type} disabled={r.fromEtabs} onChange={(e) => up(i, { type: e.target.value as LoadPattern['type'] })}>
-                  {PATTERN_TYPES.map((t) => <option key={t} value={t}>{PATTERN_LABEL[t] ?? t}</option>)}
-                </select>
-              </td>
-              <td><input type="number" step={0.1} value={r.selfWeight} disabled={r.fromEtabs} onChange={(e) => up(i, { selfWeight: +e.target.value || 0 })} /></td>
-              <td className="small muted">{model.loadPatterns.some((p) => p.name === r.orig) ? patternUse(model, r.orig) : 0}{r.fromEtabs ? ' · ETABS' : ''}</td>
-              <td><button className="danger" onClick={() => setRows(rows.filter((_, j) => j !== i))} title="Delete the pattern and its loads">✕</button></td>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td>{r.name}</td>
+              <td>{PATTERN_LABEL[r.type] ?? r.type}</td>
+              <td>{r.selfWeight}</td>
+              <td className="small muted">{patternUse(model, r.name)}{r.fromEtabs ? '' : ' · missing in ETABS'}</td>
+              <td><button className="danger" onClick={() => setRows(rows.filter((x) => x !== r))} title="Delete the pattern and its loads">✕</button></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="chips"><button onClick={add}>+ Pattern</button></div>
       {lost > 0 && <div className="small" style={{ color: 'var(--danger)' }}>Saving deletes {lost} assigned load{lost === 1 ? '' : 's'}.</div>}
     </Modal>
   );

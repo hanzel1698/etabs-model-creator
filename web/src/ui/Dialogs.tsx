@@ -342,32 +342,21 @@ function SectionsDialog() {
   const model = useApp((s) => s.model);
   const [f, setF] = useState<FrameSection[]>(() => [...model.frameSections].sort(bySize));
   const [sl, setSl] = useState<SlabSection[]>(model.slabSections);
-  const mats = model.materials.map((m) => m.name);
   const save = () => {
-    const names = new Set(f.map((x) => x.name));
-    if (names.size !== f.length) return toast('Frame section names must be unique.');
-    useApp.getState().commit((m) => ({ ...m, frameSections: [...f].sort(bySize), slabSections: [...sl].sort((a, b) => a.thickness - b.thickness) }));
+    useApp.getState().commit((m) => ({ ...m, frameSections: [...f].sort(bySize), slabSections: sl }));
     closeDialog();
   };
-  const upF = (i: number, p: Partial<FrameSection>) => setF(f.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  /** New section named by its group prefix and size, e.g. C400x400, B300x500, C500 (circle). */
-  const addF = (prefix: 'C' | 'B', shape: FrameSection['shape'], t3: number, t2: number) => {
-    const base = shape === 'Circle' ? `${prefix}${t3}` : `${prefix}${t2}x${t3}`;
-    let name = base;
-    for (let k = 2; f.some((x) => x.name === name); k++) name = `${base}-${k}`;
-    setF([...f, { name, shape, t3, t2, material: mats[0] ?? '4000Psi', fromEtabs: false }]);
-  };
-  const upS = (i: number, p: Partial<SlabSection>) => setSl(sl.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const drop = (s: { fromEtabs: boolean }, del: () => void) => (s.fromEtabs ? <span className="muted small">ETABS</span> : <button className="danger" onClick={del} title="Not in ETABS">✕</button>);
   return (
     <Modal wide title="Sections" footer={<><button onClick={closeDialog}>Cancel</button><button className="primary" onClick={save}>Save</button></>}>
-      <div className="small muted">Sections imported from ETABS are read-only here. Sections you add are created in ETABS when you push. Depth t3 / width t2 in mm.</div>
+      <div className="small muted">Sections come from ETABS: define them there, then use Import from ETABS with Materials + sections ticked. A section with ✕ is not in ETABS, so elements using it fail to push. Depth t3 / width t2 in mm.</div>
       <table className="grid">
         <thead>
           <tr><th>Frame section</th><th>Shape</th><th>t3 depth</th><th>t2 width</th><th>Material</th><th></th></tr>
         </thead>
         <tbody>
           {(['Columns', 'Beams', 'Other'] as const).flatMap((grp) => {
-            const rows = f.map((s, i) => ({ s, i })).filter(({ s }) => sectionGroup(s.name) === grp);
+            const rows = f.filter((s) => sectionGroup(s.name) === grp);
             if (grp === 'Other' && !rows.length) return [];
             return [
               <tr key={'h-' + grp} className="group-row">
@@ -375,58 +364,29 @@ function SectionsDialog() {
                   {grp} <span className="muted">({rows.length}{grp === 'Columns' ? ', names starting with C' : grp === 'Beams' ? ', names starting with B' : ''})</span>
                 </td>
               </tr>,
-              ...rows.map(({ s, i }) => (
-            <tr key={i}>
-              <td><input type="text" value={s.name} disabled={s.fromEtabs} onChange={(e) => upF(i, { name: e.target.value })} /></td>
-              <td>
-                <select value={s.shape} disabled={s.fromEtabs} onChange={(e) => upF(i, { shape: e.target.value as any })}>
-                  <option>Rectangle</option><option>Circle</option>{s.shape === 'Other' && <option>Other</option>}
-                </select>
-              </td>
-              <td><input type="number" value={s.t3} disabled={s.fromEtabs} onChange={(e) => upF(i, { t3: +e.target.value })} /></td>
-              <td><input type="number" value={s.t2} disabled={s.fromEtabs || s.shape === 'Circle'} onChange={(e) => upF(i, { t2: +e.target.value })} /></td>
-              <td>
-                <select value={s.material} disabled={s.fromEtabs} onChange={(e) => upF(i, { material: e.target.value })}>
-                  {!mats.includes(s.material) && <option>{s.material}</option>}
-                  {mats.map((m) => <option key={m}>{m}</option>)}
-                </select>
-              </td>
-              <td>{s.fromEtabs ? <span className="muted small">ETABS</span> : <button className="danger" onClick={() => setF(f.filter((_, j) => j !== i))}>✕</button>}</td>
-            </tr>
+              ...rows.map((s) => (
+                <tr key={s.name}>
+                  <td>{s.name}</td><td>{s.shape}</td><td>{s.t3}</td><td>{s.shape === 'Circle' ? '' : s.t2}</td><td>{s.material}</td>
+                  <td>{drop(s, () => setF(f.filter((x) => x !== s)))}</td>
+                </tr>
               )),
             ];
           })}
         </tbody>
       </table>
-      <div className="chips">
-        <button onClick={() => addF('C', 'Rectangle', 400, 400)}>+ Column</button>
-        <button onClick={() => addF('C', 'Circle', 500, 500)}>+ Circular column</button>
-        <button onClick={() => addF('B', 'Rectangle', 500, 300)}>+ Beam</button>
-      </div>
       <table className="grid">
         <thead>
           <tr><th>Slab section</th><th>Thickness</th><th>Material</th><th></th></tr>
         </thead>
         <tbody>
-          {sl.map((s, i) => (
-            <tr key={i}>
-              <td><input type="text" value={s.name} disabled={s.fromEtabs} onChange={(e) => upS(i, { name: e.target.value })} /></td>
-              <td><input type="number" value={s.thickness} disabled={s.fromEtabs} onChange={(e) => upS(i, { thickness: +e.target.value })} /></td>
-              <td>
-                <select value={s.material} disabled={s.fromEtabs} onChange={(e) => upS(i, { material: e.target.value })}>
-                  {!mats.includes(s.material) && <option>{s.material}</option>}
-                  {mats.map((m) => <option key={m}>{m}</option>)}
-                </select>
-              </td>
-              <td>{s.fromEtabs ? <span className="muted small">ETABS</span> : <button className="danger" onClick={() => setSl(sl.filter((_, j) => j !== i))}>✕</button>}</td>
+          {sl.map((s) => (
+            <tr key={s.name}>
+              <td>{s.name}</td><td>{s.thickness}</td><td>{s.material}</td>
+              <td>{drop(s, () => setSl(sl.filter((x) => x !== s)))}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="chips">
-        <button onClick={() => setSl([...sl, { name: `S${sl.length + 1}`, thickness: 150, material: mats[0] ?? '4000Psi', fromEtabs: false }])}>+ Slab</button>
-      </div>
-      <div className="small muted">Materials: {mats.join(', ') || '—'}</div>
     </Modal>
   );
 }
@@ -840,7 +800,7 @@ function EtabsDialog() {
     run('Pushing…', async () => {
       const sent = useApp.getState().model;
       const p = toPayload(sent, push);
-      add(`→ Pushing ${p.frames.length} frames, ${p.areas.length} slabs, ${p.deleteGuids.length} deletions${p.loads ? `, ${p.patterns.length} load patterns, loads` : ''}…`);
+      add(`→ Pushing ${p.frames.length} frames, ${p.areas.length} slabs, ${p.deleteGuids.length} deletions${p.loads ? ', loads' : ''}…`);
       const r = await bridge.push(p);
       useApp.getState().commit((m) => ({ ...m, pushedIds: r.pushedGuids, ...(p.loads ? { pushedJointKeys: jointKeys(sent) } : {}) }), { main: true }); // bookkeeping, must land even inside a stair
       const ld = r.loads ? `; loads rewritten on ${r.loads.frames} frames, ${r.loads.areas} slabs, ${r.loads.joints} joints (${r.loads.unchanged} unchanged)` : '';
@@ -934,7 +894,7 @@ function EtabsDialog() {
           <label className="small" title={`Replace the reference planes of the grid system in ETABS with the app's ${model.refPlanes.length}`}>
             <input type="checkbox" checked={push.pushRefPlanes} onChange={() => setPush({ ...push, pushRefPlanes: !push.pushRefPlanes })} /> Replace reference planes
           </label>
-          <label className="small" title="Create the load patterns and write the frame, slab and joint loads. In the app's patterns, the app's loads replace what ETABS has on the app's elements.">
+          <label className="small" title="Write the frame, slab and joint loads (patterns must already exist in ETABS). In the app's patterns, the app's loads replace what ETABS has on the app's elements.">
             <input type="checkbox" checked={push.loads} onChange={() => setPush({ ...push, loads: !push.loads })} /> Loads
           </label>
           <label className="small" style={{ marginLeft: 12 }} title="Restraint assigned to the bottom joint of every column at the base elevation">

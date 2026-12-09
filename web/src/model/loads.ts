@@ -106,32 +106,6 @@ export function removeLoad(m: Model, ids: string[], key: string): Model {
 
 // ---------- patterns ----------
 
-export function addPattern(m: Model, p: LoadPattern): Model {
-  if (!p.name.trim() || m.loadPatterns.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) return m;
-  return { ...m, loadPatterns: [...m.loadPatterns, p] };
-}
-
-export function updatePattern(m: Model, name: string, patch: Partial<Omit<LoadPattern, 'name'>>): Model {
-  return { ...m, loadPatterns: m.loadPatterns.map((p) => (p.name === name ? { ...p, ...patch } : p)) };
-}
-
-/** Rename a pattern and every load that uses it. A name already taken is refused. */
-export function renamePattern(m: Model, from: string, to: string): Model {
-  to = to.trim();
-  if (!to || from === to || !m.loadPatterns.some((p) => p.name === from)) return m;
-  if (m.loadPatterns.some((p) => p.name.toLowerCase() === to.toLowerCase() && p.name !== from)) return m;
-  const mv = <L extends { pattern: string }>(l: L): L => (l.pattern === from ? { ...l, pattern: to } : l);
-  const el = <T extends { loads?: { pattern: string }[] }>(x: T): T => (x.loads?.some((l) => l.pattern === from) ? { ...x, loads: x.loads.map(mv) } : x);
-  return {
-    ...m,
-    loadPatterns: m.loadPatterns.map((p) => (p.name === from ? { ...p, name: to } : p)),
-    columns: m.columns.map(el),
-    beams: m.beams.map(el),
-    slabs: m.slabs.map(el),
-    jointLoads: m.jointLoads.map(mv),
-  };
-}
-
 /** Delete a pattern and every load in it. */
 export function deletePattern(m: Model, name: string): Model {
   const keep = <L extends { pattern: string }>(l: L) => l.pattern !== name;

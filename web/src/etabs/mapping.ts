@@ -1,7 +1,8 @@
-import type { Beam, Column, FrameLoad, LoadDir, Model, PatternType, ShellLoad, Slab } from '../model/types';
+import type { Beam, Column, FrameLoad, LoadDir, Model, ShellLoad, Slab } from '../model/types';
 import { columnSpan, levelZ, placeAt, storyElevations, withDz } from '../model/types';
 import type { AreaLoadOut, FrameLoadOut, ImportResult, JointLoadOut, PushPayload, Supports } from './bridgeClient';
 import { uid } from '../model/types';
+import { patternUse } from '../model/loads';
 
 /**
  * App model → ETABS push payload (all lengths mm, ETABS units set to kN-mm-C by the bridge).
@@ -46,22 +47,17 @@ export function toPayload(m: Model, opts: { updateStories: boolean; pushGrids: b
     updateStories: opts.updateStories,
     grids: opts.pushGrids ? m.grids.map(({ id, ...g }) => g) : null,
     refPlanes: opts.pushRefPlanes ? m.refPlanes.map(({ id, ...r }) => r) : null,
-    frameSections: m.frameSections.filter((s) => !s.fromEtabs),
-    slabSections: m.slabSections.filter((s) => !s.fromEtabs),
     frames,
     areas,
     deleteGuids: m.pushedIds.filter((g) => !live.has(g)),
     supports: opts.supports ?? 'none',
     loads: pushLoads,
-    patterns: pushLoads ? m.loadPatterns.filter((p) => !p.fromEtabs).map((p) => ({ name: p.name, type: PATTERN_CODE[p.type], selfWeight: p.selfWeight })) : [],
     loadPatterns: m.loadPatterns.map((p) => p.name),
     jointLoads,
     clearJoints,
   };
 }
 
-/** ETABS eLoadPatternType codes. */
-export const PATTERN_CODE: Record<PatternType, number> = { Dead: 1, SuperDead: 2, Live: 3, ReduceLive: 4, Quake: 5, Wind: 6, Snow: 7, Other: 8, Rooflive: 11, Notional: 12 };
 /** ETABS load direction codes (Gravity: a positive value acts down). */
 export const DIR_CODE: Record<LoadDir, number> = { '1': 1, '2': 2, '3': 3, X: 4, Y: 5, Z: 6, PX: 7, PY: 8, PZ: 9, Gravity: 10, PGravity: 11 };
 
@@ -239,13 +235,16 @@ export const jointKeys = (m: Model) => [...new Set(m.jointLoads.map((j) => `${j.
 export function applyImport(m: Model, r: ImportResult, what: { stories: boolean; grids: boolean; sections: boolean; patterns?: boolean; refPlanes?: boolean }): Model {
   let out = { ...m };
   if (what.patterns && r.patterns?.length) {
-    // ETABS patterns come in as imported; the app's own keep their settings (they are pushed over ETABS')
-    const mine = new Set(m.loadPatterns.map((p) => p.name.toLowerCase()));
-    out = { ...out, loadPatterns: [...m.loadPatterns, ...r.patterns.filter((p) => !mine.has(p.name.toLowerCase())).map((p) => ({ ...p, fromEtabs: true }))] };
+    // patterns come from ETABS only; an app pattern ETABS lacks stays only while loads still use it
+    const theirs = new Set(r.patterns.map((p) => p.name.toLowerCase()));
+    const orphans = m.loadPatterns.filter((p) => !theirs.has(p.name.toLowerCase()) && patternUse(m, p.name) > 0);
+    out = { ...out, loadPatterns: [...r.patterns.map((p) => ({ ...p, fromEtabs: true })), ...orphans] };
   }
   if (what.sections) {
-    const appOnlyF = m.frameSections.filter((s) => !s.fromEtabs && !r.frameSections.some((x) => x.name === s.name));
-    const appOnlyS = m.slabSections.filter((s) => !s.fromEtabs && !r.slabSections.some((x) => x.name === s.name));
+    // sections come from ETABS only; an app section ETABS lacks stays only while elements still use it
+    const used = new Set([...m.columns, ...m.beams, ...m.slabs].map((x) => x.section));
+    const appOnlyF = m.frameSections.filter((s) => used.has(s.name) && !r.frameSections.some((x) => x.name === s.name)).map((s) => ({ ...s, fromEtabs: false }));
+    const appOnlyS = m.slabSections.filter((s) => used.has(s.name) && !r.slabSections.some((x) => x.name === s.name)).map((s) => ({ ...s, fromEtabs: false }));
     out = { ...out, materials: r.materials, frameSections: [...r.frameSections, ...appOnlyF], slabSections: [...r.slabSections, ...appOnlyS] };
   }
   if (what.stories && r.stories.length) {

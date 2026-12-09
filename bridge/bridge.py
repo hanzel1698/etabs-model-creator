@@ -368,8 +368,6 @@ def use_etabs_pattern_names(m, p):
     """
     have = {x["name"].lower(): x["name"] for x in get_patterns(m)}
     fix = lambda n: have.get(n.lower(), n)
-    for pt in p.get("patterns", []):
-        pt["name"] = fix(pt["name"])
     p["loadPatterns"] = [fix(n) for n in p.get("loadPatterns", [])]
     for obj in p["frames"] + p["areas"]:
         for l in obj.get("loads", []):
@@ -378,22 +376,13 @@ def use_etabs_pattern_names(m, p):
         j["pattern"] = fix(j["pattern"])
 
 
-def push_patterns(m, pats, log):
-    """Create the app's patterns (each with its linear static case) and bring type and self-weight up to date."""
-    have = {x["name"]: x for x in get_patterns(m)}
-    for pt in pats:
-        cur = have.get(pt["name"])
-        try:
-            if cur is None:
-                ok(m.LoadPatterns.Add(pt["name"], int(pt["type"]), float(pt["selfWeight"]), True), f"LoadPatterns.Add {pt['name']}")
-                log.append(f"Created load pattern {pt['name']} (with its linear static load case)")
-                continue
-            if PATTERN_TYPES.get(int(pt["type"])) != cur["type"]:
-                ok(m.LoadPatterns.SetLoadType(pt["name"], int(pt["type"])), "SetLoadType")
-            if abs(cur["selfWeight"] - pt["selfWeight"]) > 1e-9:
-                ok(m.LoadPatterns.SetSelfWTMultiplier(pt["name"], float(pt["selfWeight"])), "SetSelfWTMultiplier")
-        except Exception as e:
-            log.append(f"ERROR load pattern {pt['name']}: {e}")
+def report_missing_patterns(m, p, log):
+    """Patterns come from ETABS only: name the app's patterns ETABS lacks (their loads cannot be assigned)."""
+    have = {x["name"] for x in get_patterns(m)}
+    missing = [n for n in p.get("loadPatterns", []) if n not in have]
+    if missing:
+        log.append(f"WARNING load patterns missing in ETABS (define them there): {', '.join(missing)}")
+    return missing
 
 
 def sig(v):
@@ -636,66 +625,19 @@ def verify_loads(m, p, fmap, amap, log):
         if not joints_match(cur_j.get(n, {}), want.get(n, {})):
             diff += 1
             log.append(f"Joint loads differ at point {n}")
-    have = {x["name"] for x in get_patterns(m)}
-    missing = [pt["name"] for pt in p.get("patterns", []) if pt["name"] not in have]
-    if missing:
-        log.append(f"Load patterns missing in ETABS: {', '.join(missing)}")
-    return diff + len(missing)
+    return diff + len(report_missing_patterns(m, p, log))
 
 
 
 # ---------------------------------------------------------------- push
 
-def ensure_material(m, name, log):
-    names = lst(m.PropMaterial.GetNameList(0, [])[1])
-    if name in names:
-        return
-    ok(m.PropMaterial.SetMaterial(name, 2), f"SetMaterial {name}")
-    log.append(f"Created concrete material {name} (default properties - review in ETABS)")
-
-
-def frame_section_matches(m, s):
-    """True when ETABS already has this section with the same shape, size and material."""
-    try:
-        t = int(m.PropFrame.GetTypeOAPI(s["name"], 0)[0])
-        if s["shape"] == "Circle":
-            g = m.PropFrame.GetCircle(s["name"], "", "", 0.0, 0, "", "")
-            return t == 9 and g[-1] == 0 and g[1] == s["material"] and abs(g[2] - s["t3"]) <= TOL
-        g = m.PropFrame.GetRectangle(s["name"], "", "", 0.0, 0.0, 0, "", "")
-        return t == 8 and g[-1] == 0 and g[1] == s["material"] and abs(g[2] - s["t3"]) <= TOL and abs(g[3] - s["t2"]) <= TOL
-    except Exception:
-        return False
-
-
-def slab_section_matches(m, s):
-    """True when ETABS already has this slab section with the same thickness and material."""
-    try:
-        g = m.PropArea.GetSlab(s["name"], 0, 0, "", 0.0, 0, "", "")
-        return g[-1] == 0 and g[2] == s["material"] and abs(g[3] - s["thickness"]) <= TOL
-    except Exception:
-        return False
-
-
-def push_sections(m, p, log):
-    """Create the app's sections, or rewrite them when they differ; ones that match are left alone so ETABS-side edits stay."""
-    existing_f = set(lst(m.PropFrame.GetNameList(0, [])[1]))
-    for s in p["frameSections"]:
-        if s["name"] in existing_f and frame_section_matches(m, s):
-            continue
-        ensure_material(m, s["material"], log)
-        if s["shape"] == "Circle":
-            ok(m.PropFrame.SetCircle(s["name"], s["material"], s["t3"], -1, "", ""), f"SetCircle {s['name']}")
-        else:
-            ok(m.PropFrame.SetRectangle(s["name"], s["material"], s["t3"], s["t2"], -1, "", ""), f"SetRectangle {s['name']}")
-        log.append(("Updated" if s["name"] in existing_f else "Created") + f" frame section {s['name']}")
-    existing_a = set(lst(m.PropArea.GetNameList(0, [])[1]))
-    for s in p["slabSections"]:
-        if s["name"] in existing_a and slab_section_matches(m, s):
-            continue
-        ensure_material(m, s["material"], log)
-        # eSlabType.Slab = 0, eShellType.ShellThin = 1
-        ok(m.PropArea.SetSlab(s["name"], 0, 1, s["material"], s["thickness"], -1, "", ""), f"SetSlab {s['name']}")
-        log.append(("Updated" if s["name"] in existing_a else "Created") + f" slab section {s['name']}")
+def report_missing_sections(m, p, log):
+    """Sections come from ETABS only: name the sections the app's elements use that ETABS lacks (those elements fail)."""
+    for kind, items, prop in (("frame", p["frames"], m.PropFrame), ("slab", p["areas"], m.PropArea)):
+        have = set(lst(prop.GetNameList(0, [])[1]))
+        missing = sorted({x["section"] for x in items} - have)
+        if missing:
+            log.append(f"WARNING {kind} sections missing in ETABS (define them there): {', '.join(missing)}")
 
 
 def update_existing_stories(m, p, log):
@@ -1033,11 +975,11 @@ def do_push(p):
             except Exception as e:
                 log.append(f"WARNING reference planes not pushed: {e}")
         trace("sections")
-        push_sections(m, p, log)
+        report_missing_sections(m, p, log)
         if p.get("loads"):
             trace("load patterns")
             use_etabs_pattern_names(m, p)
-            push_patterns(m, p.get("patterns", []), log)
+            report_missing_patterns(m, p, log)
         trace("guid maps")
 
         fmap = guid_map(m.FrameObj, m)
