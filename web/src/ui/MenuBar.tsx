@@ -187,6 +187,7 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
   const logOpen = useLog((s) => s.open);
   const colorBy = useApp((s) => s.colorBy);
   const inStair = useApp((s) => !!s.activeStair);
+  const beamDesign = useApp((s) => s.beamDesignOpen);
   const { frames, slabs, joints } = useLoadTargets();
   const st = useApp.getState;
   const none = !sel.length;
@@ -274,7 +275,7 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
         { label: 'View by', title: 'Colour columns, beams and slabs in the plan and elevation by…', sub: COLOR_BY.map(([k, l]) => ({ label: l, checked: colorBy === k, run: () => st().setColorBy(k) })) },
         'sep',
         { label: 'Sink Anomaly', checked: sinkAnomaly, title: 'Mark beams and slabs in a wash / toilet zone sunk less than the zone needs, in any View by', run: () => st().toggleShow('sinkAnomaly') },
-        { label: 'Checking mode', kbd: 'K', checked: checking, disabled: inStair, title: 'Click columns, beams and slabs to tick them off while you check the drawings', run: () => st().toggleChecking() },
+        { label: 'Checking mode', kbd: 'K', checked: checking, disabled: inStair || beamDesign, title: 'Click columns, beams and slabs to tick them off while you check the drawings', run: () => st().toggleChecking() },
         'sep',
         { label: 'Fit all', kbd: 'F', run: () => fitAll() },
         { label: 'Reset views', title: 'Show switches, hidden elements, rotation, text and bubble size and View by back to their defaults, then fit all', run: () => (st().resetView(), fitAll()) },
@@ -297,7 +298,13 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
         { label: 'Joint load…', disabled: !joints, title: 'Assign a force or moment to the selected nodes (Alt+drag selects nodes)', run: () => openDialog({ kind: 'jointLoad' }) },
       ],
     },
-    { label: 'ETABS', items: [{ label: 'ETABS link…', title: 'Connect to ETABS, push the model or import from it', run: () => openDialog({ kind: 'etabs' }) }] },
+    {
+      label: 'ETABS',
+      items: [
+        { label: 'ETABS link…', title: 'Connect to ETABS, push the model or import from it', run: () => openDialog({ kind: 'etabs' }) },
+        { label: 'Beam design', checked: beamDesign, disabled: inStair, title: 'Design beam rebar from the ETABS concrete design (Framing Plan Generator rules); the building is read-only meanwhile', run: () => (beamDesign ? st().exitBeamDesign() : st().enterBeamDesign()) },
+      ],
+    },
   ];
   if (inStair)
     menus.push({

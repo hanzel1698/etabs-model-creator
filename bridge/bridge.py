@@ -25,6 +25,8 @@ from urllib.parse import urlparse, parse_qs
 import comtypes
 import comtypes.client
 
+import beam_design as BD
+
 KN_MM_C = 5
 TOL = 1.0  # mm
 GRID_TABLE = "Grid Definitions - Grid Lines"
@@ -1281,6 +1283,73 @@ def do_delete(p):
     return {"deleted": deleted, "log": log}
 
 
+def display_table(m, key):
+    """Result tables (design envelopes) are display-only: GetTableForEditingArray refuses them."""
+    r = ok(m.DatabaseTables.GetTableForDisplayArray(key, [], "", 0), f"GetTableForDisplayArray({key})")
+    fields, nrec, data = lst(r[2]), r[3], lst(r[4])
+    nf = len(fields)
+    return fields, [data[i * nf:(i + 1) * nf] for i in range(nrec)]
+
+
+def do_beam_design(p):
+    """Required steel for the app's beams (body {ids}), keyed by app id. Runs the design only if ETABS has none."""
+    m = sm()
+    units = m.GetPresentUnits()
+    warnings = []
+    try:
+        m.SetPresentUnits(6)  # kN-m-C: areas in m², as FPG reads them
+        gmap = guid_map(m.FrameObj, m)
+        name_to_id = {gmap[to_guid(i)]: i for i in p.get("ids", []) if to_guid(i) in gmap}
+        absent = len(p.get("ids", [])) - len(name_to_id)
+        if absent:
+            warnings.append(f"{absent} beams of this model are not in ETABS (push first)")
+        if not name_to_id:
+            return {"demand": {}, "warnings": warnings, "designRan": False}
+        design_ran = False
+        has = False
+        for nm in list(name_to_id)[:10]:  # one beam may simply have no result; any hit means a design exists
+            try:
+                r = m.DesignConcrete.GetSummaryResultsBeam(nm)
+                has = bool(r) and r[-1] == 0 and r[0] > 0
+            except Exception:
+                has = False
+            if has:
+                break
+        if not has:
+            try:
+                ok(m.DesignConcrete.StartDesign(), "DesignConcrete.StartDesign")
+                design_ran = True
+            except Exception as e:  # noqa  FPG carries on and reads whatever results exist
+                warnings.append(f"Concrete design did not start ({e})")
+        demand = None
+        try:
+            avail = lst(ok(m.DatabaseTables.GetAvailableTables(), "GetAvailableTables")[1])
+            fk = BD.pick_table(avail, BD.FLEX_TABLE, "Concrete Beam Flexure Envelope")
+            sk = BD.pick_table(avail, BD.SHEAR_TABLE, "Concrete Beam Shear Envelope")
+            if fk and sk:
+                demand, w = BD.demand_from_tables(*display_table(m, fk), *display_table(m, sk), name_to_id)
+                warnings += w
+        except Exception as e:  # noqa
+            warnings.append(f"Design tables not read ({e}); used GetSummaryResultsBeam")
+        if not demand:
+            demand = {}
+            for name, app_id in name_to_id.items():
+                try:
+                    r = m.DesignConcrete.GetSummaryResultsBeam(name)
+                    if r and r[-1] == 0 and r[0] > 0:
+                        demand[app_id] = BD.demand_from_summary(r[2], r[4], r[6], r[8])
+                except Exception:
+                    pass
+        missing = len(name_to_id) - len(demand)
+        if missing:
+            warnings.append(f"ETABS returned no design results for {missing} beams")
+        if BD.all_zero(demand):
+            raise EtabsError(BD.ZERO_RESULTS)
+        return {"demand": demand, "warnings": warnings, "designRan": design_ran}
+    finally:
+        m.SetPresentUnits(units)
+
+
 def do_status():
     try:
         m = sm()
@@ -1399,6 +1468,8 @@ class Handler(BaseHTTPRequestHandler):
             self._run(do_verify, body)
         elif u.path == "/underlay":
             self._run(do_underlay, body)
+        elif u.path == "/beam-design":
+            self._run(do_beam_design, body)
         else:
             self._send(404, {"error": "not found"})
 

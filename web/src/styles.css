@@ -1198,6 +1198,110 @@ table.grid tr.group-row td {
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
   z-index: 40;
 }
+.beam-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+  z-index: 39;
+}
+.beam-drag {
+  height: 5px;
+  margin-top: -3px;
+  cursor: ns-resize;
+}
+.beam-stale {
+  padding: 4px 8px;
+  background: #3a2a14;
+  color: #ffd9a8;
+  font-size: 12px;
+}
+.beam-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.beam-settings input[type='number'] {
+  width: 70px;
+}
+.beam-excl {
+  font-size: 11px;
+  max-height: 160px;
+  overflow: auto;
+  display: block;
+}
+.beam-cards {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  align-content: flex-start;
+}
+.beam-hint {
+  padding: 8px;
+}
+.beam-card {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  max-width: 560px;
+}
+.beam-line {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.beam-grid th {
+  font-weight: normal;
+  text-align: left;
+  padding-right: 6px;
+}
+.beam-grid td {
+  padding: 2px 4px;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.beam-grid td.overridden select {
+  outline: 1px solid #ffa03c;
+  color: #ffd9a8;
+}
+.beam-reset {
+  padding: 0 4px;
+  margin-left: 2px;
+}
+.beam-area {
+  font-size: 10px;
+}
+.beam-nodata,
+.beam-anchor {
+  padding: 4px 0;
+  color: #ffd9a8;
+}
+.beam-warn {
+  margin: 4px 0 0;
+  padding-left: 4px;
+  list-style: none;
+  color: #ff8a8a;
+}
+.beam-ok {
+  color: #8fd18f;
+  padding-top: 4px;
+}
 .log-head {
   display: flex;
   align-items: center;

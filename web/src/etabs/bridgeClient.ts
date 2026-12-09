@@ -1,4 +1,6 @@
-import type { FrameSection, Grid, LoadPattern, Material, RefPlane, SlabSection, Story } from '../model/types';
+import type { Demand, FrameSection, Grid, LoadPattern, Material, RefPlane, SlabSection, Story } from '../model/types';
+
+export type { Demand };
 
 export const DEFAULT_BRIDGE = 'http://127.0.0.1:8765';
 
@@ -142,6 +144,12 @@ export interface VerifyResult {
   unowned: Unowned[];
 }
 
+export interface BeamDesignResult {
+  demand: Record<string, Demand>;
+  warnings: string[];
+  designRan: boolean;
+}
+
 export const bridge = {
   status: () => call<BridgeStatus>('/status', undefined, 15000),
   attach: () => call<BridgeStatus>('/attach', {}, 30000),
@@ -152,6 +160,8 @@ export const bridge = {
   /** read a DWG/DXF by path (DWG converted as above); no path: the bridge PC shows a file dialog */
   underlay: (path?: string) => call<{ cancelled?: boolean; path: string; name: string; dxf: string }>('/underlay', { path }, 900000),
   verify: (p: PushPayload) => call<VerifyResult>('/verify', p),
+  /** ids: app beam ids; demand comes back keyed by them */
+  beamDesign: (ids: string[]) => call<BeamDesignResult>('/beam-design', { ids }),
   /** keepGuids: ids the app owns; the bridge skips any named object that has one of them */
   remove: (b: { frames: string[]; areas: string[]; keepGuids: string[] }) => call<{ deleted: number; log: string[] }>('/delete', b),
 };

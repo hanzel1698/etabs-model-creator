@@ -276,6 +276,49 @@ export interface Material {
   type: string;
 }
 
+// ---------- beam design (app-only; demand fetched from ETABS, rebar derived by beam/design.ts) ----------
+
+export type RebarField =
+  | 'TopRebar_i' | 'TopRebar_mid' | 'TopRebar_j'
+  | 'BotRebar_i' | 'BotRebar_mid' | 'BotRebar_j'
+  | 'Stirrup_i' | 'Stirrup_mid' | 'Stirrup_j';
+
+/** required steel at i / mid / j: flexure mm², shear mm²/m; DataWarnings as FPG reports them */
+export interface Demand {
+  TopArea_i: number; TopArea_mid: number; TopArea_j: number;
+  BotArea_i: number; BotArea_mid: number; BotArea_j: number;
+  ShearArea_i: number; ShearArea_mid: number; ShearArea_j: number;
+  DataWarnings?: string[];
+}
+
+export interface BeamDesignSettings {
+  enforce20d: boolean;
+  minDiffLongitudinal: number;
+  minDiffStirrups: number;
+  /** bar combinations taken out of the catalogue, per face */
+  excludedCombs: Record<string, { top?: boolean; bottom?: boolean }>;
+}
+
+export const DEFAULT_BEAM_DESIGN_SETTINGS: BeamDesignSettings = {
+  enforce20d: true, minDiffLongitudinal: 0, minDiffStirrups: 0, excludedCombs: {},
+};
+
+export interface BeamDesign {
+  settings: BeamDesignSettings;
+  /** by beam id */
+  demand: Record<string, Demand>;
+  overrides: Record<string, Partial<Record<RebarField, string>>>;
+  /** beams cast lower than their neighbours (FPG excluded_lower_depth_beams) */
+  lowered: string[];
+  fetchedAt?: string;
+  geomHash?: string;
+  warnings?: string[];
+}
+
+export const emptyBeamDesign = (): BeamDesign => ({
+  settings: { ...DEFAULT_BEAM_DESIGN_SETTINGS, excludedCombs: {} }, demand: {}, overrides: {}, lowered: [],
+});
+
 export interface Model {
   baseElevation: number;
   stories: Story[]; // bottom → top
@@ -299,6 +342,8 @@ export interface Model {
   elevations?: Grid[];
   /** bathroom section check (app-only, not pushed to ETABS) */
   upstands?: Upstand[];
+  /** beam design: fetched demand, settings, overrides (app-only) */
+  beamDesign?: BeamDesign;
   sectionLines?: SectionCut[];
   bathZones?: BathZone[];
   /** ids of columns, beams and slabs ticked off in Checking mode (drawing check tracker; app-only, not pushed to ETABS) */
