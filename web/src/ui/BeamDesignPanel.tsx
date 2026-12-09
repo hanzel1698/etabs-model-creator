@@ -13,6 +13,12 @@ const ROWS = [
   { label: 'Stirrup', field: 'Stirrup', req: 'ShearArea', prov: 'ShearArea_{p}_prov', unit: 'mm²/m' },
 ] as const;
 const n0 = (x: unknown) => (typeof x === 'number' ? Math.round(x).toString() : '–');
+/** provided − required, signed: +72 spare, −20 short */
+const diff = (req: unknown, prov: unknown) => {
+  if (typeof req !== 'number' || typeof prov !== 'number') return '–';
+  const d = Math.round(prov - req);
+  return d < 0 ? `−${-d}` : `+${d}`;
+};
 
 /** Bottom drawer of beam design mode: one card per selected beam with its rebar, editable. */
 export function BeamDesignPanel() {
@@ -93,7 +99,7 @@ export function BeamDesignPanel() {
             <tbody>
               {ROWS.map((row) => (
                 <tr key={row.label}>
-                  <th>{row.label}</th>
+                  <th>{row.label}<div className="muted beam-area">{row.unit}</div></th>
                   {POS.map((p) => {
                     const field = `${row.field}_${p}` as RebarField;
                     const cur: string = r[field] ?? '';
@@ -106,7 +112,7 @@ export function BeamDesignPanel() {
                         {ov[field] && (
                           <button className="beam-reset" title="Back to the designed bar" onClick={() => set((b) => setOverride(b, id, field, null))}>↺</button>
                         )}
-                        <div className="muted beam-area">{n0(r[`${row.req}_${p}`])} / {n0(r[prov])} {row.unit}</div>
+                        <div className="muted beam-area">{n0(r[`${row.req}_${p}`])} / {n0(r[prov])} / {diff(r[`${row.req}_${p}`], r[prov])}</div>
                       </td>
                     );
                   })}
