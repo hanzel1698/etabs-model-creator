@@ -70,7 +70,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
   - Deps: none
 
 ### Phase 2: Notation engine (parity)
-- [ ] **Task 2: FPG notation oracle** (S)
+- [x] **Task 2: FPG notation oracle** (S)
   - Files: `FPG/tools/export_notation_oracle.py`, `web/src/beam/engine/fixtures/notation_oracle.json`
   - Acceptance:
     - For every parity fixture, the oracle writes `beam_names`, `unique_designs` and `group_map`.
