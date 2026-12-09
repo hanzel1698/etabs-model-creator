@@ -521,3 +521,59 @@ export function resyncNotations(
   const used = new Set(n.beamNames.values());
   for (const [id, d] of [...u]) if (!used.has(d.name)) u.delete(id);
 }
+
+/**
+ * FPG analyze_beam_similarity: notations with the same section and top bars that
+ * differ in at most 2 of the 10 bar/stirrup fields fall in one group (BFS in
+ * unique_designs order); singletons get none. Returns notation -> group number.
+ */
+export function beamSimilarityGroups(u: UniqueDesigns): Map<string, number> {
+  const ds = [...u.values()];
+  const adj = ds.map(() => [] as number[]);
+  for (let i = 0; i < ds.length; i++)
+    for (let j = i + 1; j < ds.length; j++) {
+      const a = ds[i].key, b = ds[j].key;
+      if ([0, 1, 2, 3, 4].some((k) => a[k] !== b[k])) continue;
+      if (a.slice(2).filter((v, k) => v !== b[k + 2]).length <= 2) {
+        adj[i].push(j);
+        adj[j].push(i);
+      }
+    }
+  const groups = new Map<string, number>();
+  const seen = new Set<number>();
+  let g = 0;
+  for (let i = 0; i < ds.length; i++) {
+    if (seen.has(i) || !adj[i].length) continue;
+    seen.add(i);
+    const comp = [i];
+    for (let q = 0; q < comp.length; q++) for (const nb of adj[comp[q]]) if (!seen.has(nb)) seen.add(nb), comp.push(nb);
+    g++;
+    for (const k of comp) groups.set(ds[k].name, g);
+  }
+  return groups;
+}
+
+/** FPG notation_display_sort_key as a comparator: auto names by trailing number, custom names last by prefix then number. */
+export function compareNotations(a: string, b: string, customNames: Set<string>): number {
+  const key = (s: string): (number | string)[] => {
+    const nums = s.match(/\d+/g);
+    const num = nums ? Number(nums.at(-1)) : 0;
+    if (!customNames.has(s)) return [0, num, s.toLowerCase()];
+    return [1, nums ? s.slice(0, s.lastIndexOf(nums.at(-1)!)).toLowerCase() : s.toLowerCase(), num, s.toLowerCase()];
+  };
+  const ka = key(a), kb = key(b);
+  for (let i = 0; i < Math.max(ka.length, kb.length); i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+  return 0;
+}
+
+/** FPG compute_notation_anchorage_flags: notation -> deduped review notes of any beam under it that needs one. */
+export function notationAnchorageNotes(beamNames: Map<string, string>, results: Results): Map<string, string[]> {
+  const notes = new Map<string, string[]>();
+  for (const [b, name] of beamNames) {
+    const r = results[b];
+    if (!r?.AnchorageReviewFlag) continue;
+    const bucket = notes.get(name) ?? notes.set(name, []).get(name)!;
+    for (const n of r.AnchorageReviewNotes ?? []) if (!bucket.includes(n)) bucket.push(n);
+  }
+  return notes;
+}

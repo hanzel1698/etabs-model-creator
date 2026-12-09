@@ -82,7 +82,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
   - Acceptance: with no custom assignments, `beamNames` and `uniqueDesigns` match the oracle for every fixture, including the prefix and threshold cases.
   - Verify: tests pass
   - Deps: 2
-- [ ] **Task 4: Schedule rows, similarity groups and anchorage flags** (S)
+- [x] **Task 4: Schedule rows, similarity groups and anchorage flags** (S)
   - Files: `notations.ts`, `web/src/beam/schedule.ts` (+ test)
   - Acceptance:
     - `scheduleRows(model, stories)` returns one row per notation: notation, group, W, D, top/bottom/stirrup at left/mid/right, legs, count, review flag.

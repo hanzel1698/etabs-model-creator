@@ -6,6 +6,7 @@ import { emptyBeamDesign, storyElevations } from '../model/types';
 import { groupCollinearBeams, type Frame } from './engine/chains';
 import { columnJointSet, floorColumnFrames } from './engine/checking';
 import { applyRebarMapping, roundedJoint, type Results } from './engine/detailing';
+import { autoMergePass, resyncNotations, type Naming, type NamingOptions } from './engine/notations';
 import { DEFAULT_REBAR_OPTIONS, getProvAst, getStirrupArea, pyRound, type RebarOption } from './engine/rebar';
 
 export type StoryDesign = {
@@ -17,6 +18,8 @@ export type StoryDesign = {
   /** beams with no fetched demand (designed for zero) */
   noData: Set<string>;
   excluded: Set<string>;
+  /** beam notations, when asked for (FPG naming: after mapping, before the overrides, then resync) */
+  naming?: Naming;
 };
 
 const ZERO: Demand = {
@@ -90,8 +93,9 @@ export function storyInput(model: Model, story: string): { frames: Frame[]; resu
 
 const AREA: Record<string, string> = { TopRebar: 'TopRebarArea', BotRebar: 'BotRebarArea' };
 
-/** Designed rebar for one story, then the user's overrides with their provided areas. */
-export function designStory(model: Model, story: string): StoryDesign {
+/** Designed rebar for one story, then the user's overrides with their provided areas.
+ *  With `naming`, beams are also named; the merge then changes some beams' bars. */
+export function designStory(model: Model, story: string, naming?: NamingOptions): StoryDesign {
   const b = model.beamDesign ?? emptyBeamDesign();
   const { frames, results } = storyInput(model, story);
   const chains = groupCollinearBeams(frames.map((f) => ({ ...f })));
@@ -104,6 +108,7 @@ export function designStory(model: Model, story: string): StoryDesign {
     minDiffStirrups: b.settings.minDiffStirrups,
     enforce20d: b.settings.enforce20d,
   });
+  const names = naming && autoMergePass(results, chains, excluded, { minDiffLongitudinal: b.settings.minDiffLongitudinal, cat, ...naming });
   for (const [id, fields] of Object.entries(b.overrides)) {
     const r = results[id];
     if (!r) continue;
@@ -114,10 +119,11 @@ export function designStory(model: Model, story: string): StoryDesign {
       else r[`${AREA[kind]}_${pos}`] = getProvAst(value, cat);
     }
   }
+  if (names) resyncNotations(names, results, chains, naming);
   const chainOf: Record<string, string> = {};
   for (const [name, chain] of Object.entries(chains)) for (const f of chain) chainOf[f.Name] = name;
   const noData = new Set(frames.filter((f) => f.Type === 'Beam' && !b.demand[f.Name]).map((f) => f.Name));
-  return { results, frames, chains, chainOf, noData, excluded };
+  return { results, frames, chains, chainOf, noData, excluded, ...(names ? { naming: names } : {}) };
 }
 
 /** One design per story that holds any of `ids`; ids that are not beams are ignored. */
