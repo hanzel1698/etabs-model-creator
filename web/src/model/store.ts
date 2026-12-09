@@ -200,6 +200,13 @@ interface AppState {
 
 const HISTORY = 200;
 
+/** in beam design only `beamDesign` may change (edits, undo and redo alike); toasts and returns true when `next` would touch the building */
+function beamDesignBlocks(open: boolean, prev: Model, next: Model) {
+  if (!open || !(Object.keys(next) as (keyof Model)[]).some((k) => k !== 'beamDesign' && next[k] !== prev[k])) return false;
+  toast('The building model is read-only in beam design. Use “Back to model” to edit it.');
+  return true;
+}
+
 /** a checked column/beam/slab that was edited (anything but its loads) or deleted is no longer checked */
 export function dropEditedChecks(prev: Model, next: Model): Model {
   if (!next.checked?.length || (next.columns === prev.columns && next.beams === prev.beams && next.slabs === prev.slabs)) return next;
@@ -276,8 +283,7 @@ export const useApp = create<AppState>((set, get) => ({
     if (next === prev) return;
     if (get().activeStair && !opts?.main && (Object.keys(next) as (keyof Model)[]).some((k) => k !== 'stairs' && next[k] !== prev[k]))
       return toast('The building model is read-only inside a stair. Use “Back to model” to edit it.');
-    if (get().beamDesignOpen && !opts?.main && (Object.keys(next) as (keyof Model)[]).some((k) => k !== 'beamDesign' && next[k] !== prev[k]))
-      return toast('The building model is read-only in beam design. Use “Back to model” to edit it.');
+    if (!opts?.main && beamDesignBlocks(get().beamDesignOpen, prev, next)) return;
     set((s) => ({ model: next, past: [...s.past.slice(-HISTORY + 1), prev], future: [], dirty: s.dirty + 1, active: validActive(s.active, next) }));
   },
   setModel: (m, resetHistory = true) =>
@@ -297,12 +303,14 @@ export const useApp = create<AppState>((set, get) => ({
     if (!past.length) return;
     // what is in ETABS doesn't change by undoing, so keep the record of it
     const m = { ...past[past.length - 1], pushedIds: model.pushedIds, pushedJointKeys: model.pushedJointKeys };
+    if (beamDesignBlocks(get().beamDesignOpen, model, m)) return;
     set({ model: m, past: past.slice(0, -1), future: [model, ...future], selection: [], dirty: get().dirty + 1, active: validActive(get().active, m) });
   },
   redo: () => {
     const { past, model, future } = get();
     if (!future.length) return;
     const m = { ...future[0], pushedIds: model.pushedIds, pushedJointKeys: model.pushedJointKeys };
+    if (beamDesignBlocks(get().beamDesignOpen, model, m)) return;
     set({ model: m, past: [...past, model], future: future.slice(1), selection: [], dirty: get().dirty + 1, active: validActive(get().active, m) });
   },
 

@@ -30,6 +30,30 @@ describe('beam design mode', () => {
     useApp.setState({ checking: false });
   });
 
+  it('undo and redo stop at the building edits made before entering the mode', () => {
+    vi.stubGlobal('window', globalThis); // the refusal shows a toast
+    const s = () => useApp.getState();
+    s().setModel(model());
+    s().commit((m) => ({ ...m, beams: [] })); // building edit, before the mode
+    s().enterBeamDesign();
+    s().setBeamDesign((b) => ({ ...b, lowered: ['b1'] }));
+    s().undo(); // takes back the beam design edit
+    expect(s().model.beamDesign?.lowered ?? []).toEqual([]);
+    s().undo(); // would bring the beam back: refused
+    expect(s().model.beams).toEqual([]);
+    expect(s().toast).toMatch(/read-only in beam design/);
+    s().redo();
+    expect(s().model.beamDesign?.lowered).toEqual(['b1']);
+    s().exitBeamDesign();
+    s().undo();
+    s().undo(); // outside the mode the building edit undoes as before
+    expect(s().model.beams).toHaveLength(1);
+    s().enterBeamDesign();
+    s().redo(); // would remove the beam again: refused
+    expect(s().model.beams).toHaveLength(1);
+    s().exitBeamDesign();
+  });
+
   it('refuses geometry edits but takes beam design edits', () => {
     vi.stubGlobal('window', globalThis); // the refusal shows a toast
     useApp.getState().setModel(model());
