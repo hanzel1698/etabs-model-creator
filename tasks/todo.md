@@ -68,7 +68,7 @@ Depends on: T4.
 ### T7: 3D (S)
 Depends on: T4.
 - [x] Flight and landing solids
-- [ ] Beam-load display, shown only in stair mode (moved to Phase 5)
+- [x] Beam-load display, shown only in stair mode (moved to Phase 5)
 
 ### Checkpoint C
 - [x] A dog-leg stair can be drawn, and looks right in plan, elevation and 3D
@@ -83,7 +83,7 @@ Depends on: T5.
 - [x] Design parameters, auto spans, results (IS 456), report, CSV, default waist and suggested waist, scoped to the active stair
 
 ### Checkpoint D
-- [ ] Results match the old Stair Design app for the same geometry
+- [x] Results match the old Stair Design app for the same geometry
 - [x] The ETABS push contains no stair geometry
 - [x] The plan PDF has no landings
 

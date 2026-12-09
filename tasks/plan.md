@@ -59,24 +59,24 @@ Your answers:
 Tests: `npm test` (vitest) · build: `npm run build` · dev: `npm run dev` (15173). All run in `web/`.
 
 ### Phase 1: Foundation
-- [ ] **T1: Types and engine port (M).**
+- [x] **T1: Types and engine port (M).**
   - Add `Flight`, `Landing`, `Span`, `StairParams`, `StairRegion` and `Model.stairs` to `model/types.ts`. Add `beamEndsZ` if it is missing.
   - Copy `stair/stair.ts`, `drawings.ts` and their tests, rewired to `StairModel`, without `template`.
   - Acceptance: the ported stair tests pass; an old `.emc.json` with no `stairs` loads as `[]`; `toPayload` output is unchanged by a model that has stairs (new test in `etabs/mapping.test.ts`).
   - Files: `model/types.ts`, `stair/*`, `etabs/mapping.test.ts`.
-- [ ] **T2: `stairContext` (S).**
+- [x] **T2: `stairContext` (S).**
   - Write the pure clip, story-range and no-slab function in `stair/context.ts`, with tests: a column on the box edge, a beam crossing the box, a box with nothing above story 3, and slabs removed.
   - Files: `stair/context.ts`, `stair/context.test.ts`.
 
 **Checkpoint A:** tests pass, build is clean, and the existing EMC behaviour is unchanged.
 
 ### Phase 2: Regions and stair mode
-- [ ] **T3: Stair region tool (M).**
+- [x] **T3: Stair region tool (M).**
   - Add a `stairRegion` plan tool: drag a rectangle, then a name dialog that defaults to the next free `STAIR-NN`.
   - Draw regions as dashed labelled rectangles in the main plan.
   - Add a Stairs list in `LeftPanel` with open, rename and delete.
   - Files: `store.ts` (ToolName), `plan/tools.ts`, `plan/layers.tsx`, `ui/LeftPanel.tsx`, `ui/MenuBar.tsx`.
-- [ ] **T4: Stair mode (M).**
+- [x] **T4: Stair mode (M).**
   - Add `activeStair` with enter/exit, the banner, and routing of `visibleModel`/`planModel` through `stairContext`.
   - Limit the story stepper and the tool set, restrict hit-testing to stair entities, and fit to the box on entry.
   - Clear the selection on entering and leaving.
@@ -85,22 +85,22 @@ Tests: `npm test` (vitest) · build: `npm run build` · dev: `npm run dev` (1517
 **Checkpoint B:** create STAIR-01 and STAIR-02 and open each one. Plan, elevation and 3D show only that box's grids, columns, beams and ref planes, with no slabs, up to the right story. Main elements cannot be selected or deleted. Back to model returns to normal.
 
 ### Phase 3: Drawing stairs
-- [ ] **T5: Plan stair tools (M).**
+- [x] **T5: Plan stair tools (M).**
   - Port the flight, landing and span tools, `StairLayer`, the grips (`flightGrips`, `reshapeFlight`, `reshapeLanding`, `spanGrips`) and the corner/midpoint snaps.
   - All of them write through `commitStair`.
   - Files: `plan/tools.ts`, `plan/StairLayer.tsx`, `plan/snap.ts`, `plan/PlanView.tsx`.
-- [ ] **T6: Elevation (M).**
+- [x] **T6: Elevation (M).**
   - Port `ElevStair` into `elevation.ts`, render it in `ElevView`, and add the flight and landing elevation tools (`flightOnGrid`, `landingOnGrid`).
   - Only grids that cross the box are offered.
   - Files: `elev/elevation.ts`, `elev/ElevView.tsx`, `elev/elevation.test.ts`.
-- [ ] **T7: 3D (S).**
+- [x] **T7: 3D (S).**
   - Port the stepped flight solids, the landing slabs and the beam-load display into `View3D`, drawn only in stair mode.
   - Files: `view3d/View3D.tsx`.
 
 **Checkpoint C:** a dog-leg stair can be drawn in STAIR-01 in plan and elevation and looks right in 3D. Undo works across stair edits. Save, reopen and autosave keep it.
 
 ### Phase 4: Design outputs
-- [ ] **T8: Stair menu (M).**
+- [x] **T8: Stair menu (M).**
   - Port `StairPanel.tsx`: Design parameters, Auto spans, Results (IS 456), print report, beam loads CSV, "apply default waist to all", and the suggested waist.
   - The menu is shown only in stair mode and is scoped to the active region.
   - Files: `ui/StairPanel.tsx`, `ui/MenuBar.tsx`, `ui/Dialogs.tsx`.
@@ -108,18 +108,18 @@ Tests: `npm test` (vitest) · build: `npm run build` · dev: `npm run dev` (1517
 **Checkpoint D:** the results for a test stair match what the old Stair Design app gives for the same geometry. A push to ETABS sends no stair objects and the plan PDF has no landings.
 
 ### Phase 5: Pushing stair loads to the main model
-- [ ] **T9: Load transfer engine (S).** This is pure logic in `stair/push.ts`.
+- [x] **T9: Load transfer engine (S).** This is pure logic in `stair/push.ts`.
   - `stairLoadRows(ctx, overrides)` returns `{ beamId, d1, d2, dl, ll, calc: {dl, ll} }[]`, measured from each beam's `x1,y1`.
   - `applyStairLoads(model, stairId, rows, dlPattern, llPattern)` removes the old loads with that `src` and adds the new ones. It never touches loads that have a different `src` or none.
   - Tests: a flipped beam, a part-length segment, re-pushing gives the same result, an override replaces the value but keeps the extent, other loads stay as they are, and `toPayload` sends the pushed loads without a `src` field.
   - Files: `stair/push.ts`, `stair/push.test.ts`, `model/types.ts` (`FrameLoad.src`), and `etabs/mapping.ts` if it copies load objects whole.
-- [ ] **T10: Push dialog (M).**
+- [x] **T10: Push dialog (M).**
   - Add "Stair › Push loads to model…", which shows one editable row per beam segment: beam, from–to (mm), DL, LL, and the calculated value next to each edit.
   - Add dead and live pattern pickers from `model.loadPatterns`, remembered on the region.
   - The Push button applies the loads in one commit and writes a log entry.
   - Deleting a stair asks whether to remove its pushed loads as well.
   - Files: `ui/StairPanel.tsx`, `ui/Dialogs.tsx`, `ui/MenuBar.tsx`, `ui/LeftPanel.tsx`.
-- [ ] **T11: Multi-select overrides (S).**
+- [x] **T11: Multi-select overrides (S).**
   - In stair mode, selecting beams in 3D wireframe or plan enables "Set stair loads…": DL and LL fields, where blank means use the calculated value, plus Clear.
   - Overridden beams are marked in the 3D and plan load labels.
   - Files: `view3d/View3D.tsx`, `ui/StairPanel.tsx`, `ui/RightPanel.tsx`.
