@@ -92,8 +92,8 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
   - Deps: 3
 
 ### Checkpoint A
-- [ ] Tests pass and notation parity is green.
-- [ ] You check the names against FPG on a real project.
+- [x] Tests pass and notation parity is green.
+- [x] You check the names against FPG on a real project. (2026-12-09, SASCI Sulthan Bathery GF vs FPG v3: all 73 beams and 20 notations identical once EMC matches ETABS; see the closing report)
 
 ### Phase 3: Custom notations
 - [ ] **Task 5: Custom notation data and engine** (M)
