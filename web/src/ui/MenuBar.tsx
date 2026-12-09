@@ -275,7 +275,7 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
         { label: 'View by', title: 'Colour columns, beams and slabs in the plan and elevation by…', sub: COLOR_BY.map(([k, l]) => ({ label: l, checked: colorBy === k, run: () => st().setColorBy(k) })) },
         'sep',
         { label: 'Sink Anomaly', checked: sinkAnomaly, title: 'Mark beams and slabs in a wash / toilet zone sunk less than the zone needs, in any View by', run: () => st().toggleShow('sinkAnomaly') },
-        { label: 'Checking mode', kbd: 'K', checked: checking, disabled: inStair, title: 'Click columns, beams and slabs to tick them off while you check the drawings', run: () => st().toggleChecking() },
+        { label: 'Checking mode', kbd: 'K', checked: checking, disabled: inStair || beamDesign, title: 'Click columns, beams and slabs to tick them off while you check the drawings', run: () => st().toggleChecking() },
         'sep',
         { label: 'Fit all', kbd: 'F', run: () => fitAll() },
         { label: 'Reset views', title: 'Show switches, hidden elements, rotation, text and bubble size and View by back to their defaults, then fit all', run: () => (st().resetView(), fitAll()) },

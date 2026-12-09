@@ -380,7 +380,7 @@ export const useApp = create<AppState>((set, get) => ({
     s.commit((m) => ({ ...m, checked: toggleChecked(m.checked ?? [], pick) }));
   },
   checking: false,
-  toggleChecking: () => set((s) => ({ checking: !s.checking, selection: [], keepSel: false, tool: 'select' })),
+  toggleChecking: () => set((s) => s.beamDesignOpen ? s : ({ checking: !s.checking, selection: [], keepSel: false, tool: 'select' })),
   keepSel: false,
   prevKeep: false,
   prevSelection: [],

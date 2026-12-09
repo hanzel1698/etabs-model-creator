@@ -50,4 +50,15 @@ describe('recheck', () => {
     expect(choicesFor(choices, 'BotRebar_mid', '2#25')[0]).toBe('2#25');
     expect(recheck(mod, ['e2']).e2).toContain("• [Catalogue] BotRebar_mid '2#25' is excluded from the bar catalogue for this face.");
   });
+
+  it('two beams of one name in a line each get only their own warnings', () => {
+    const mod = modelOf(cases.rule13_continuity);
+    mod.beams.forEach((b) => (b.name = 'B1'));
+    mod.beamDesign = setOverride(mod.beamDesign!, 'e3', 'TopRebar_mid', '2#25');
+    let out: Record<string, string[]> = {};
+    expect(() => (out = recheck(mod, ['e2']))).not.toThrow();
+    expect(out.e3.some((w) => w.startsWith('• [Rule 9]'))).toBe(true);
+    expect(out.e2).toEqual([]);
+    expect(out.e1).toEqual([]);
+  });
 });

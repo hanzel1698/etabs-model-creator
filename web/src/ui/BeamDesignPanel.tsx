@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, toast } from '../model/store';
 import { emptyBeamDesign, type BeamDesign, type RebarField } from '../model/types';
 import { bridge } from '../etabs/bridgeClient';
@@ -26,7 +26,7 @@ export function BeamDesignPanel() {
   const [showSettings, setShowSettings] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const bd: BeamDesign = model.beamDesign ?? emptyBeamDesign();
+  const bd: BeamDesign = useMemo(() => model.beamDesign ?? emptyBeamDesign(), [model.beamDesign]);
   const beamIds = useMemo(() => {
     const beams = new Set(model.beams.map((b) => b.id));
     return selection.filter((id) => beams.has(id));
@@ -34,6 +34,8 @@ export function BeamDesignPanel() {
   const designs = useMemo(() => (open ? designFor(model, beamIds) : new Map()), [open, model, beamIds]);
   const choices = useMemo(() => rebarChoices(bd.settings), [bd.settings]);
   const stale = useMemo(() => isBeamDesignStale(model), [model]);
+  // a check result describes the data it ran on: drop it when any input changes
+  useEffect(() => setWarnings(null), [bd.overrides, bd.lowered, bd.settings, bd.demand]);
 
   if (!open) return null;
 
@@ -41,6 +43,7 @@ export function BeamDesignPanel() {
     setBusy(true);
     try {
       const r = await bridge.beamDesign(model.beams.map((b) => b.id));
+      if (!useApp.getState().beamDesignOpen) return toast('Fetch discarded: beam design was closed while it ran.');
       const hash = geomHash(model);
       set((b) => ({ ...b, demand: r.demand, warnings: r.warnings, fetchedAt: new Date().toISOString(), geomHash: hash }));
       setWarnings(null);
@@ -73,7 +76,7 @@ export function BeamDesignPanel() {
       className="beam-panel"
       style={height ? { height } : undefined}
       // keep tool shortcuts (V, C, B, Delete…) from firing while typing here
-      onKeyDown={(e) => e.key !== 'Escape' && e.stopPropagation()}
+      onKeyDown={(e) => !(e.ctrlKey || e.metaKey || ['Escape', 'F8', '`'].includes(e.key)) && e.stopPropagation()}
     >
       <div className="beam-drag" onPointerDown={drag} title="Drag to resize" />
       <div className="log-head">
@@ -160,7 +163,7 @@ export function BeamDesignPanel() {
                           const prov = row.prov.includes('{p}') ? row.prov.replace('{p}', p) : `${row.prov}_${p}`;
                           return (
                             <td key={p} className={ov[field] ? 'overridden' : ''}>
-                              <select aria-label={`${row.label} ${p}`} value={cur} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
+                              <select aria-label={`${beam.name ?? id} ${row.label} ${p}`} value={cur} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
                                 {choicesFor(choices, field, cur).map((c) => <option key={c}>{c}</option>)}
                               </select>
                               {ov[field] && (

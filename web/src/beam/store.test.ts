@@ -19,6 +19,17 @@ describe('beam design mode', () => {
     expect(useApp.getState()).toMatchObject({ beamDesignOpen: false, selection: [] });
   });
 
+  it('checking mode cannot be switched on while beam design is open', () => {
+    useApp.getState().setModel(model());
+    useApp.getState().enterBeamDesign();
+    useApp.getState().toggleChecking();
+    expect(useApp.getState().checking).toBe(false);
+    useApp.getState().exitBeamDesign();
+    useApp.getState().toggleChecking();
+    expect(useApp.getState().checking).toBe(true);
+    useApp.setState({ checking: false });
+  });
+
   it('refuses geometry edits but takes beam design edits', () => {
     vi.stubGlobal('window', globalThis); // the refusal shows a toast
     useApp.getState().setModel(model());

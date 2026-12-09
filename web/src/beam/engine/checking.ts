@@ -64,7 +64,11 @@ const noSpace = (s: string) => s.replaceAll(' ', '');
  * Re-check one beam line against the detailing rules after manual edits.
  * Returns [label, warnings] for each failing beam, in line order.
  */
-export function checkBeamLine(state: CheckState, lineName: string): [string, string[]][] {
+export const checkBeamLine = (state: CheckState, lineName: string): [string, string[]][] =>
+  checkBeamLineByName(state, lineName).map(([label, w]) => [label, w]);
+
+/** As checkBeamLine, with the frame Name as a third element (labels can repeat; names cannot). */
+export function checkBeamLineByName(state: CheckState, lineName: string): [string, string[], string][] {
   const chain = state.chains[lineName];
   const results = state.results;
   const floorColumns = floorColumnFrames(state.frames);
@@ -78,7 +82,7 @@ export function checkBeamLine(state: CheckState, lineName: string): [string, str
   const linked = (a: Frame, b: Frame) =>
     isExcluded(a.Name, state.excluded) === isExcluded(b.Name, state.excluded) && !standalone.has(a.Name) && !standalone.has(b.Name);
 
-  const allErrors: [string, string[]][] = [];
+  const allErrors: [string, string[], string][] = [];
   elements.forEach((f, idx) => {
     if (f.Type !== 'Beam') return;
     const r = results[f.Name] ?? {};
@@ -202,7 +206,7 @@ export function checkBeamLine(state: CheckState, lineName: string): [string, str
     columnRule(['TopRebar_i', 'BotRebar_i'], f.Xi ?? 0.0, f.Yi ?? 0.0, 'Left');
     columnRule(['TopRebar_j', 'BotRebar_j'], f.Xj ?? 0.0, f.Yj ?? 0.0, 'Right');
 
-    if (warnings.length) allErrors.push([f.Label as string, warnings]);
+    if (warnings.length) allErrors.push([f.Label as string, warnings, f.Name]);
   });
   return allErrors;
 }

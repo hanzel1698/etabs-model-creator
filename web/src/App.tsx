@@ -100,7 +100,7 @@ export function App() {
       if (k === 'H' && st.selection.length) return st.hideIds(st.selection);
       if (k === 'I' && st.selection.length) return st.showOnlyIds(st.selection);
       if (k === 'U') return st.showAll();
-      if (k === 'K' && !st.activeStair) return st.toggleChecking();
+      if (k === 'K' && !st.activeStair && !st.beamDesignOpen) return st.toggleChecking();
     };
     window.addEventListener('keydown', kd);
     return () => window.removeEventListener('keydown', kd);

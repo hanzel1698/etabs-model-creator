@@ -1306,11 +1306,15 @@ def do_beam_design(p):
         if not name_to_id:
             return {"demand": {}, "warnings": warnings, "designRan": False}
         design_ran = False
-        try:
-            r = m.DesignConcrete.GetSummaryResultsBeam(next(iter(name_to_id)))
-            has = bool(r) and r[-1] == 0 and r[0] > 0
-        except Exception:
-            has = False
+        has = False
+        for nm in list(name_to_id)[:10]:  # one beam may simply have no result; any hit means a design exists
+            try:
+                r = m.DesignConcrete.GetSummaryResultsBeam(nm)
+                has = bool(r) and r[-1] == 0 and r[0] > 0
+            except Exception:
+                has = False
+            if has:
+                break
         if not has:
             try:
                 ok(m.DesignConcrete.StartDesign(), "DesignConcrete.StartDesign")

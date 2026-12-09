@@ -160,8 +160,8 @@ export const bridge = {
   /** read a DWG/DXF by path (DWG converted as above); no path: the bridge PC shows a file dialog */
   underlay: (path?: string) => call<{ cancelled?: boolean; path: string; name: string; dxf: string }>('/underlay', { path }, 900000),
   verify: (p: PushPayload) => call<VerifyResult>('/verify', p),
-  /** keepGuids: ids the app owns; the bridge skips any named object that has one of them */
   /** ids: app beam ids; demand comes back keyed by them */
   beamDesign: (ids: string[]) => call<BeamDesignResult>('/beam-design', { ids }),
+  /** keepGuids: ids the app owns; the bridge skips any named object that has one of them */
   remove: (b: { frames: string[]; areas: string[]; keepGuids: string[] }) => call<{ deleted: number; log: string[] }>('/delete', b),
 };

@@ -2,7 +2,7 @@
 import type { BeamDesign, BeamDesignSettings, Model, RebarField } from '../model/types';
 import { emptyBeamDesign } from '../model/types';
 import { catalogue, designFor } from './design';
-import { checkBeamLine } from './engine/checking';
+import { checkBeamLineByName } from './engine/checking';
 import { beamCardRebarChoices, choicesForField, type RebarChoices } from './engine/rebar';
 
 /** value null: back to the designed bar (the override key goes, and the beam's entry when empty) */
@@ -32,12 +32,11 @@ export function recheck(model: Model, beamIds: string[]): Record<string, string[
   const choices = rebarChoices(b.settings);
   const out: Record<string, string[]> = {};
   for (const d of designFor(model, beamIds).values()) {
-    const idOf = new Map(d.frames.map((f) => [f.Label ?? f.Name, f.Name]));
     const lines = new Set(beamIds.map((id) => d.chainOf[id]).filter(Boolean));
     const state = { chains: d.chains, results: d.results, frames: d.frames, excluded: d.excluded };
     for (const line of lines) {
       for (const f of d.chains[line]) out[f.Name] ??= [];
-      for (const [label, warnings] of checkBeamLine(state, line)) out[idOf.get(label) ?? label].push(...warnings);
+      for (const [, warnings, id] of checkBeamLineByName(state, line)) (out[id] ??= []).push(...warnings);
     }
     for (const id of Object.keys(out)) {
       for (const [field, value] of Object.entries(b.overrides[id] ?? {}) as [RebarField, string][])
