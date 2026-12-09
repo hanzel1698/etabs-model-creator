@@ -119,7 +119,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
 - [x] Tests pass. Custom notations survive save, reload and undo.
 
 ### Phase 4: Generate dialog and outputs
-- [ ] **Task 7: Generate Framing Plan & Beam Schedule dialog** (M)
+- [x] **Task 7: Generate Framing Plan & Beam Schedule dialog** (M)
   - Files: `ui/FramingPlanDialog.tsx`, `MenuBar.tsx`, the dialog registry, `model/types.ts` (optional settings)
   - Acceptance:
     - The dialog has a story checklist (all ticked by default), the prefix and the two merge thresholds.

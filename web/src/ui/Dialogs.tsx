@@ -5,6 +5,7 @@ import { SelectByDialog } from './SelectByDialog';
 import { PropertiesDialog } from './PropertiesDialog';
 import { PlanSheetsDialog } from './PlanSheetsDialog';
 import { CustomBeamsDialog } from './CustomBeamsDialog';
+import { FramingPlanDialog } from './FramingPlanDialog';
 import { Is875Dialog } from './Is875';
 import { FrameLoadDialog, JointLoadDialog, LoadPatternsDialog, ShellLoadDialog } from './LoadDialogs';
 import { StairParamsDialog, StairPushDialog, StairResultsDialog, StairSetLoadsDialog } from './StairPanel';
@@ -73,6 +74,8 @@ export function Dialogs() {
       return <PlanSheetsDialog />;
     case 'customBeams':
       return <CustomBeamsDialog />;
+    case 'framingPlan':
+      return <FramingPlanDialog />;
     case 'bathSectionsPdf':
       return <SectionsExportDialog />;
     case 'loadPatterns':

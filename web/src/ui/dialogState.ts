@@ -15,6 +15,7 @@ export type Dialog =
   | { kind: 'etabs' }
   | { kind: 'planSheets' }
   | { kind: 'customBeams' }
+  | { kind: 'framingPlan' }
   | { kind: 'bathSectionsPdf' }
   | { kind: 'rotate' }
   | { kind: 'loadPatterns' }

@@ -1669,6 +1669,27 @@ div.sheet-col-btns button {
   background: rgba(217, 119, 6, 0.25);
   border-color: #d97706;
 }
+/* Beam Design → Generate Framing Plan & Beam Schedule */
+.framing-plan {
+  display: flex;
+  gap: 12px;
+  min-height: 300px;
+}
+.framing-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+}
+.framing-side input:not([type]) {
+  width: 70px;
+}
+.framing-table {
+  flex: 1;
+  overflow: auto;
+  max-height: 70vh;
+}
+
 /* Beam Design → Custom beams */
 .custom-beams {
   display: flex;

@@ -3,7 +3,8 @@ import oracle from './engine/fixtures/notation_oracle.json';
 import { cases } from './engine/fixtures/parityCases';
 import { modelOf } from './engine/fixtures/parityModel';
 import { beamSimilarityGroups, compareNotations, type DesignKey, type UniqueDesigns } from './engine/notations';
-import { scheduleRows } from './schedule';
+import { framingStories, namingOf, scheduleRows } from './schedule';
+import { DEFAULT_BEAM_DESIGN_SETTINGS } from '../model/types';
 
 type Run = { unique_designs: [DesignKey, string, boolean][]; beam_names: [string, string][]; group_map: [string, number][] };
 const runs = oracle as unknown as Record<string, Run>;
@@ -41,5 +42,14 @@ describe('beam schedule', () => {
       for (const [b, n] of run.beam_names)
         if (n === r.notation) for (const note of cases[name].results_out[b]?.AnchorageReviewNotes ?? []) expect(r.review).toContain(note);
     expect(scheduleRows(modelOf(cases[name]), [])).toEqual([]);
+  });
+
+  it('dialog settings: FPG defaults, and the saved story pick keeps model order and drops missing stories', () => {
+    expect(namingOf(DEFAULT_BEAM_DESIGN_SETTINGS)).toEqual({ prefix: 'B', mergeThrBot: 200, mergeThrStirrup: 10 });
+    const m = modelOf(cases[flat[0]]);
+    const all = m.stories.map((s) => s.name);
+    expect(framingStories(m)).toEqual(all);
+    const bd = { ...m.beamDesign!, settings: { ...m.beamDesign!.settings, framingStories: ['gone', ...all.slice().reverse()] } };
+    expect(framingStories({ ...m, beamDesign: bd })).toEqual(all);
   });
 });

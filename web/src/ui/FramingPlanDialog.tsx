@@ -1,0 +1,87 @@
+import { useMemo, useState } from 'react';
+import { useApp } from '../model/store';
+import { emptyBeamDesign, type BeamDesignSettings } from '../model/types';
+import { framingStories, namingOf, scheduleRows } from '../beam/schedule';
+import { Modal } from './Dialogs';
+
+const POS = ['Left', 'Mid', 'Right'];
+
+/** Beam Design → Generate Framing Plan & Beam Schedule: pick stories and naming, see the schedule, export. */
+export function FramingPlanDialog() {
+  const model = useApp((s) => s.model);
+  const set = useApp((s) => s.setBeamDesign);
+  const settings = (model.beamDesign ?? emptyBeamDesign()).settings;
+  const saved = namingOf(settings);
+  // text boxes are edited locally and saved on blur, so typing is one undo step, not one per key
+  const [prefix, setPrefix] = useState(saved.prefix!);
+  const [bot, setBot] = useState(String(saved.mergeThrBot));
+  const [stir, setStir] = useState(String(saved.mergeThrStirrup));
+  const num = (s: string, d: number) => (s.trim() && Number.isFinite(Number(s)) ? Number(s) : d); // FPG: a bad box falls back to the default
+  const naming = { prefix, mergeThrBot: num(bot, 200), mergeThrStirrup: num(stir, 10) };
+  const save = (patch: Partial<BeamDesignSettings>) => set((b) => ({ ...b, settings: { ...b.settings, ...patch } }));
+  const saveNaming = () => {
+    if (prefix !== saved.prefix || naming.mergeThrBot !== saved.mergeThrBot || naming.mergeThrStirrup !== saved.mergeThrStirrup)
+      save({ notationPrefix: prefix, mergeThrBot: naming.mergeThrBot, mergeThrStirrup: naming.mergeThrStirrup });
+  };
+
+  const picked = framingStories(model);
+  const toggle = (name: string) =>
+    save({ framingStories: picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name] });
+  const rows = useMemo(
+    () => scheduleRows(model, picked, naming),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [model, picked.join('\n'), naming.prefix, naming.mergeThrBot, naming.mergeThrStirrup],
+  );
+
+  return (
+    <Modal title="Generate Framing Plan & Beam Schedule" wide>
+      <div className="framing-plan">
+        <div className="framing-side">
+          <b>Stories</b>
+          {model.stories.map((s) => (
+            <label key={s.name}>
+              <input type="checkbox" checked={picked.includes(s.name)} onChange={() => toggle(s.name)} /> {s.name}
+            </label>
+          ))}
+          <b>Naming</b>
+          <label>
+            Notation prefix <input value={prefix} onChange={(e) => setPrefix(e.target.value)} onBlur={saveNaming} />
+          </label>
+          <label>
+            Bottom-steel merge threshold <input value={bot} onChange={(e) => setBot(e.target.value)} onBlur={saveNaming} /> mm²
+          </label>
+          <label>
+            Stirrup merge threshold <input value={stir} onChange={(e) => setStir(e.target.value)} onBlur={saveNaming} /> mm²/m
+          </label>
+          <button disabled title="Coming soon (task 8)">Export PDF…</button>
+          <button disabled title="Coming soon (task 9)">Export Excel…</button>
+        </div>
+        <div className="framing-table">
+          {!rows.length && <div className="muted">No designed beams on the picked stories. Run Beam design with ETABS demand first.</div>}
+          {!!rows.length && (
+            <table className="beam-grid">
+              <thead>
+                <tr>
+                  <th>Story</th><th>Notation</th><th>Group</th><th>W×D</th>
+                  {POS.map((p) => <th key={`t${p}`}>Top {p}</th>)}
+                  {POS.map((p) => <th key={`b${p}`}>Bot {p}</th>)}
+                  {POS.map((p) => <th key={`s${p}`}>Stirrup {p}</th>)}
+                  <th>Legs</th><th>Nos</th><th>Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={`${r.story}/${r.notation}`}>
+                    <td>{r.story}</td><th>{r.notation}</th><td>{r.group ?? ''}</td><td>{r.width}×{r.depth}</td>
+                    {[...r.top, ...r.bottom, ...r.stirrups].map((v, i) => <td key={i}>{v}</td>)}
+                    <td>{r.legs}</td><td>{r.count}</td><td title={r.review.join('\n')}>{r.review.length ? '⚠' : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
