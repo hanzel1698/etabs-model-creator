@@ -4,7 +4,12 @@ import { emptyBeamDesign, type BeamDesign, type RebarField } from '../model/type
 import { bridge } from '../etabs/bridgeClient';
 import { beamRows, designFor, geomHash, isBeamDesignStale } from '../beam/design';
 import { choicesFor, rebarChoices, recheck, setOverride } from '../beam/edits';
-import { DEFAULT_REBAR_OPTIONS } from '../beam/engine/rebar';
+import { beamCardRebarChoices, DEFAULT_REBAR_OPTIONS } from '../beam/engine/rebar';
+
+/** which face each bar can go on at all, from its type (no exclusions applied); topMid holds every top bar */
+const FACE_USE = beamCardRebarChoices(
+  DEFAULT_REBAR_OPTIONS.map((o) => ({ ...o, excluded: false, excluded_top: false, excluded_bottom: false })),
+);
 
 const POS = ['i', 'mid', 'j'] as const;
 const ROWS = [
@@ -173,7 +178,7 @@ export function BeamDesignPanel() {
             <input type="number" min={0} value={bd.settings.minDiffStirrups} onChange={(e) => settings({ minDiffStirrups: +e.target.value || 0 })} />
           </label>
           <details>
-            <summary>Bar exclusions</summary>
+            <summary>Bars offered</summary>
             <table className="beam-excl">
               <thead>
                 <tr><th>Bars</th><th>Top</th><th>Bottom</th></tr>
@@ -181,11 +186,27 @@ export function BeamDesignPanel() {
               <tbody>
                 {DEFAULT_REBAR_OPTIONS.map((o) => {
                   const x = bd.settings.excludedCombs[o.comb];
+                  // ticked = offered; a face the bar's type never goes on is greyed out
+                  const box = (face: 'top' | 'bottom', excluded: boolean) => {
+                    const used = (face === 'top' ? FACE_USE.topMid : FACE_USE.bottom).includes(o.comb);
+                    return (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Offer ${o.comb} at ${face}`}
+                          title={used ? undefined : `This bar type is never used at the ${face}`}
+                          disabled={!used}
+                          checked={used && !excluded}
+                          onChange={(e) => exclude(o.comb, face, !e.target.checked)}
+                        />
+                      </td>
+                    );
+                  };
                   return (
                     <tr key={o.comb}>
                       <td>{o.comb}</td>
-                      <td><input type="checkbox" aria-label={`Exclude ${o.comb} at top`} checked={x?.top ?? !!o.excluded_top} onChange={(e) => exclude(o.comb, 'top', e.target.checked)} /></td>
-                      <td><input type="checkbox" aria-label={`Exclude ${o.comb} at bottom`} checked={x?.bottom ?? !!o.excluded_bottom} onChange={(e) => exclude(o.comb, 'bottom', e.target.checked)} /></td>
+                      {box('top', x?.top ?? !!o.excluded_top)}
+                      {box('bottom', x?.bottom ?? !!o.excluded_bottom)}
                     </tr>
                   );
                 })}
