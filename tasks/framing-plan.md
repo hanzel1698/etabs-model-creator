@@ -77,7 +77,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
     - It includes cases with a merge under the thresholds, a custom prefix, custom notations assigned (with one section-mismatch refusal), and renumbering after a custom assignment.
   - Verify: running the script again regenerates identical JSON.
   - Deps: none
-- [ ] **Task 3: Port `autoMergePass` and renumbering, auto names only** (M)
+- [x] **Task 3: Port `autoMergePass` and renumbering, auto names only** (M)
   - Files: `web/src/beam/engine/notations.ts`, `notations.test.ts`
   - Acceptance: with no custom assignments, `beamNames` and `uniqueDesigns` match the oracle for every fixture, including the prefix and threshold cases.
   - Verify: tests pass
