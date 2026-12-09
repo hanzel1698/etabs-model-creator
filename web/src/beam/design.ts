@@ -4,7 +4,8 @@
 import type { Beam, Column, Demand, Model, RebarField } from '../model/types';
 import { emptyBeamDesign, storyElevations } from '../model/types';
 import { groupCollinearBeams, type Frame } from './engine/chains';
-import { applyRebarMapping, type Results } from './engine/detailing';
+import { columnJointSet, floorColumnFrames } from './engine/checking';
+import { applyRebarMapping, roundedJoint, type Results } from './engine/detailing';
 import { DEFAULT_REBAR_OPTIONS, getProvAst, getStirrupArea, pyRound, type RebarOption } from './engine/rebar';
 
 export type StoryDesign = {
@@ -141,3 +142,31 @@ export function geomHash(model: Model): string {
 /** Fetched demand no longer matches the model's geometry (fetch again). */
 export const isBeamDesignStale = (model: Model): boolean =>
   !!model.beamDesign?.geomHash && model.beamDesign.geomHash !== geomHash(model);
+
+/** Selected beams grouped by collinear chain, each group in chain order (left→right along X,
+ *  bottom→top along Y); `col[k]` says a column stands at the joint between beam k and k+1. */
+export function beamRows(ids: string[], storyOf: (id: string) => string, designs: Map<string, StoryDesign>) {
+  const rows = new Map<string, { ids: string[]; col: boolean[] }>();
+  for (const id of ids) {
+    const key = `${storyOf(id)}|${designs.get(storyOf(id))?.chainOf[id] ?? id}`;
+    if (!rows.has(key)) rows.set(key, { ids: [], col: [] });
+    rows.get(key)!.ids.push(id);
+  }
+  for (const [key, row] of rows) {
+    const d = designs.get(key.slice(0, key.indexOf('|')));
+    const chain = d?.chains[d.chainOf[row.ids[0]]];
+    if (!d || !chain) continue;
+    const order = chain.map((f) => f.Name);
+    row.ids.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const cols = columnJointSet(floorColumnFrames(d.frames));
+    const ends = (id: string) => {
+      const f = chain.find((x) => x.Name === id)!;
+      return [roundedJoint(f.Xi, f.Yi), roundedJoint(f.Xj, f.Yj)];
+    };
+    row.col = row.ids.slice(1).map((b, k) => {
+      const a = ends(row.ids[k]);
+      return ends(b).some((j) => a.includes(j) && cols.has(j));
+    });
+  }
+  return [...rows.values()];
+}

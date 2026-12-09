@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, toast } from '../model/store';
 import { emptyBeamDesign, type BeamDesign, type RebarField } from '../model/types';
 import { bridge } from '../etabs/bridgeClient';
-import { designFor, geomHash, isBeamDesignStale } from '../beam/design';
+import { beamRows, designFor, geomHash, isBeamDesignStale } from '../beam/design';
 import { choicesFor, rebarChoices, recheck, setOverride } from '../beam/edits';
 import { DEFAULT_REBAR_OPTIONS } from '../beam/engine/rebar';
 
@@ -70,6 +70,63 @@ export function BeamDesignPanel() {
     e.preventDefault();
   };
 
+  const card = (id: string) => {
+    const beam = model.beams.find((b) => b.id === id)!;
+    const d = designs.get(beam.story);
+    const r = d?.results[id];
+    if (!d || !r) return null;
+    const ov = bd.overrides[id] ?? {};
+    const w = warnings?.[id];
+    return (
+      <div key={id} className="beam-card">
+        <div className="beam-card-head">
+          <b>{beam.name ?? id}</b> <span>{beam.section}</span> <span className="muted">{beam.story}</span>
+          <div className="muted beam-line">{`${d.chainOf[id].replace(/ \[[^\]]*\]/, '')} · ${beam.name ?? id}`}</div>
+        </div>
+        {d.noData.has(id) ? (
+          <div className="beam-nodata">No design data — fetch from ETABS</div>
+        ) : (
+          <table className="beam-grid">
+            <thead>
+              <tr><th /><th>Left</th><th>Middle</th><th>Right</th></tr>
+            </thead>
+            <tbody>
+              {ROWS.map((row) => (
+                <tr key={row.label}>
+                  <th>{row.label}</th>
+                  {POS.map((p) => {
+                    const field = `${row.field}_${p}` as RebarField;
+                    const cur: string = r[field] ?? '';
+                    const prov = row.prov.includes('{p}') ? row.prov.replace('{p}', p) : `${row.prov}_${p}`;
+                    return (
+                      <td key={p} className={ov[field] ? 'overridden' : ''}>
+                        <select aria-label={`${beam.name ?? id} ${row.label} ${p}`} value={cur} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
+                          {choicesFor(choices, field, cur).map((c) => <option key={c}>{c}</option>)}
+                        </select>
+                        {ov[field] && (
+                          <button className="beam-reset" title="Back to the designed bar" onClick={() => set((b) => setOverride(b, id, field, null))}>↺</button>
+                        )}
+                        <div className="muted beam-area">{n0(r[`${row.req}_${p}`])} / {n0(r[prov])} {row.unit}</div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <label className="beam-lower">
+          <input type="checkbox" checked={bd.lowered.includes(id)} onChange={(e) => lower(id, e.target.checked)} /> Cast lower
+        </label>
+        {r.AnchorageReviewFlag && (
+          <div className="beam-anchor">Anchorage review: {[r.AnchorageReviewNotes].flat().filter(Boolean).join(' ')}</div>
+        )}
+        {w && (w.length ? <ul className="beam-warn">{w.map((x, i) => <li key={i}>{x}</li>)}</ul> : <div className="beam-ok">✓ Line checks pass</div>)}
+      </div>
+    );
+  };
+  const rows = beamRows(beamIds, (id) => model.beams.find((b) => b.id === id)!.story, designs);
+
   return (
     <div
       ref={ref}
@@ -133,61 +190,14 @@ export function BeamDesignPanel() {
       )}
       <div className="beam-cards">
         {!beamIds.length && <div className="muted beam-hint">Select beams on the plan</div>}
-        {beamIds.map((id) => {
-          const beam = model.beams.find((b) => b.id === id)!;
-          const d = designs.get(beam.story);
-          const r = d?.results[id];
-          if (!d || !r) return null;
-          const ov = bd.overrides[id] ?? {};
-          const w = warnings?.[id];
-          return (
-            <div key={id} className="beam-card">
-              <div className="beam-card-head">
-                <b>{beam.name ?? id}</b> <span>{beam.section}</span> <span className="muted">{beam.story}</span>
-                <div className="muted beam-line" title={d.chainOf[id]}>{d.chainOf[id]}</div>
-              </div>
-              {d.noData.has(id) ? (
-                <div className="beam-nodata">No design data — fetch from ETABS</div>
-              ) : (
-                <table className="beam-grid">
-                  <thead>
-                    <tr><th /><th>Left</th><th>Middle</th><th>Right</th></tr>
-                  </thead>
-                  <tbody>
-                    {ROWS.map((row) => (
-                      <tr key={row.label}>
-                        <th>{row.label}</th>
-                        {POS.map((p) => {
-                          const field = `${row.field}_${p}` as RebarField;
-                          const cur: string = r[field] ?? '';
-                          const prov = row.prov.includes('{p}') ? row.prov.replace('{p}', p) : `${row.prov}_${p}`;
-                          return (
-                            <td key={p} className={ov[field] ? 'overridden' : ''}>
-                              <select aria-label={`${beam.name ?? id} ${row.label} ${p}`} value={cur} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
-                                {choicesFor(choices, field, cur).map((c) => <option key={c}>{c}</option>)}
-                              </select>
-                              {ov[field] && (
-                                <button className="beam-reset" title="Back to the designed bar" onClick={() => set((b) => setOverride(b, id, field, null))}>↺</button>
-                              )}
-                              <div className="muted beam-area">{n0(r[`${row.req}_${p}`])} / {n0(r[prov])} {row.unit}</div>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <label className="beam-lower">
-                <input type="checkbox" checked={bd.lowered.includes(id)} onChange={(e) => lower(id, e.target.checked)} /> Cast lower
-              </label>
-              {r.AnchorageReviewFlag && (
-                <div className="beam-anchor">Anchorage review: {[r.AnchorageReviewNotes].flat().filter(Boolean).join(' ')}</div>
-              )}
-              {w && (w.length ? <ul className="beam-warn">{w.map((x, i) => <li key={i}>{x}</li>)}</ul> : <div className="beam-ok">✓ Line checks pass</div>)}
-            </div>
-          );
-        })}
+        {rows.map((row) => (
+          <div key={row.ids[0]} className="beam-row">
+            {row.ids.map((id, k) => [
+              k > 0 && <div key={`gap-${id}`} className={row.col[k - 1] ? 'beam-gap beam-gap-col' : 'beam-gap'} title={row.col[k - 1] ? 'Column' : undefined} />,
+              card(id),
+            ])}
+          </div>
+        ))}
       </div>
     </div>
   );

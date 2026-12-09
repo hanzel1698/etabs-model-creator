@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyModel } from '../model/types';
-import { designFor, designStory, geomHash, storyInput } from './design';
+import { beamRows, designFor, designStory, geomHash, storyInput } from './design';
 import { cases } from './engine/fixtures/parityCases';
 import { modelOf } from './engine/fixtures/parityModel';
 
@@ -52,6 +52,21 @@ describe('beam design adapter', () => {
     expect([...out.keys()]).toEqual(['Story1', 'Story2']);
     expect(Object.keys(out.get('Story1')!.chainOf).sort()).toEqual(['a', 'b']);
     expect(Object.keys(out.get('Story2')!.chainOf)).toEqual(['c']);
+  });
+
+  it('beamRows orders a collinear selection along the line and marks column joints', () => {
+    const mod = emptyModel();
+    const h = (id: string, x1: number, x2: number) => ({ id, story: 'Story1', x1, y1: 0, x2, y2: 0, section: 'B300x500' });
+    const v = (id: string, y1: number, y2: number) => ({ id, story: 'Story1', x1: 0, y1, x2: 0, y2, section: 'B300x500' });
+    // h2 drawn right-to-left; column only at x=4000
+    mod.beams = [h('h3', 8000, 12000), h('h1', 0, 4000), h('h2', 8000, 4000), v('v2', 5000, 10000), v('v1', 0, 5000)];
+    mod.columns = [{ id: 'k', story: 'Story1', x: 4000, y: 0, section: 'C400x400', angle: 0 }];
+    const ids = ['h3', 'v2', 'h1', 'h2', 'v1'];
+    const rows = beamRows(ids, () => 'Story1', designFor(mod, ids));
+    expect(rows).toEqual([
+      { ids: ['h1', 'h2', 'h3'], col: [true, false] },
+      { ids: ['v1', 'v2'], col: [false] },
+    ]);
   });
 
   it('override wins and provided area follows', () => {

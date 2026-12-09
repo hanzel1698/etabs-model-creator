@@ -1253,6 +1253,19 @@ table.grid tr.group-row td {
 .beam-hint {
   padding: 8px;
 }
+/* collinear beams side by side in chain order; a red gap marks a column joint */
+.beam-row {
+  display: flex;
+  align-items: stretch;
+}
+.beam-gap {
+  width: 8px;
+  flex: none;
+}
+.beam-gap-col {
+  background: #d33;
+  border-radius: 2px;
+}
 .beam-card {
   border: 1px solid var(--line);
   border-radius: 4px;
