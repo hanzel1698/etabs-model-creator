@@ -116,6 +116,54 @@ describe('what catches a beam end', () => {
     expect(far.note).toBe('nothing catches this end');
   });
 
+  it('passes a cantilever tip carrying a shallower edge beam strung between tips', () => {
+    const cant = (id: string, x: number) => ({ id, typeId: 'bt-600', kind: 'primary' as const, start: at(x, 0), end: at(x, -1500) });
+    const model: PlanModel = {
+      ...base(),
+      columns: [
+        { id: 'c1', typeId: 'ct-C1', gx: 'gx1', gy: 'gy1' },
+        { id: 'c2', typeId: 'ct-C1', gx: 'gx2', gy: 'gy1' },
+      ],
+      beams: [cant('k1', 0), cant('k2', 3000), { id: 'edge', typeId: 'bt-400', kind: 'secondary' as const, start: at(0, -1500), end: at(3000, -1500) }],
+    };
+    expect(forBeam(model, 'k1').ends[1]!.projection).toBe(true);
+    expect(forBeam(model, 'k2').pass).toBe(true);
+    expect(forBeam(model, 'edge').pass).toBe(true);
+  });
+
+  it('flags an edge beam deeper than the cantilevers carrying it', () => {
+    const cant = (id: string, x: number) => ({ id, typeId: 'bt-400', kind: 'primary' as const, start: at(x, 0), end: at(x, -1500) });
+    const model: PlanModel = {
+      ...base(),
+      columns: [
+        { id: 'c1', typeId: 'ct-C1', gx: 'gx1', gy: 'gy1' },
+        { id: 'c2', typeId: 'ct-C1', gx: 'gx2', gy: 'gy1' },
+      ],
+      beams: [cant('k1', 0), cant('k2', 3000), { id: 'edge', typeId: 'bt-600', kind: 'secondary' as const, start: at(0, -1500), end: at(3000, -1500) }],
+    };
+    const edge = forBeam(model, 'edge');
+    expect(edge.pass).toBe(false);
+    expect(edge.ends.map((e) => e.note)).toEqual(['soffit 200 uncaught', 'soffit 200 uncaught']);
+  });
+
+  it('still flags a deep beam landing on a shallower edge beam that spans between columns', () => {
+    const model: PlanModel = {
+      ...base(),
+      columns: [
+        { id: 'c1', typeId: 'ct-C1', gx: 'gx1', gy: 'gy1' },
+        { id: 'c2', typeId: 'ct-C1', gx: 'gx1', gy: 'gy2' },
+        { id: 'c3', typeId: 'ct-C1', gx: 'gx2', gy: 'gy2' },
+      ],
+      beams: [
+        { id: 'edge', typeId: 'bt-400', kind: 'primary' as const, start: at(0, 3000), end: at(3000, 3000) },
+        { ...incoming(), end: at(1500, 3000) },
+      ],
+    };
+    const far = forBeam(model, 'incoming').ends[1]!;
+    expect(far.projection).toBeUndefined();
+    expect(far.note).toBe('soffit 200 uncaught');
+  });
+
   it('passes a beam landing on one of its own depth', () => {
     const model: PlanModel = {
       ...base(),

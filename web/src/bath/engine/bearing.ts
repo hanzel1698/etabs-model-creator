@@ -142,11 +142,19 @@ export function checkBearing(
         soffitLevel,
       ),
     ];
-    // A cantilever's free tip pointing out of the building is a projection, not a missing support.
+    // A cantilever's tip pointing out of the building is a projection, not a missing support. Beams
+    // at the tip that reach no column at either end (edge beams strung between tips) hang off the
+    // cantilever, so they carry nothing; a beam that does reach a column is a real support and keeps the flag.
     ends.forEach((e, i) => {
       const other = ends[1 - i]!;
-      if (e.supports.length || !other.supports.length) return;
-      if (rayHitsFraming(model, bands, band.beam.id, e.at, { x: -e.inward.x, y: -e.inward.y })) return;
+      if (e.pass || !other.supports.length) return;
+      const hanging = (s: Support) => {
+        const b = bands.find((x) => x.beam.id === s.id);
+        return !!b && ![b.ends.start, b.ends.end].some((p) => supportsAt(model, bands, s.id, p).some((x) => x.kind === 'column'));
+      };
+      if (!e.supports.every(hanging)) return;
+      const skip = new Set([band.beam.id, ...e.supports.map((s) => s.id)]);
+      if (rayHitsFraming(model, bands, skip, e.at, { x: -e.inward.x, y: -e.inward.y })) return;
       Object.assign(e, { pass: true, gaps: [], note: '', projection: true });
     });
 
@@ -231,7 +239,7 @@ function supportsAt(model: PlanModel, bands: Band[], selfId: string, at: Pt): Su
 }
 
 /** Does the ray from `from` along unit `dir` meet any column or other beam in plan? */
-function rayHitsFraming(model: PlanModel, bands: Band[], selfId: string, from: Pt, dir: Pt): boolean {
+function rayHitsFraming(model: PlanModel, bands: Band[], skip: Set<string>, from: Pt, dir: Pt): boolean {
   // Slab test in the rectangle's own frame: centre c, unit axis u, half sizes hu (along u) and hv.
   const hits = (c: Pt, u: Pt, hu: number, hv: number) => {
     const o = sub(from, c);
@@ -260,7 +268,7 @@ function rayHitsFraming(model: PlanModel, bands: Band[], selfId: string, from: P
     if (hits(centre, { x: 1, y: 0 }, w / 2, d / 2)) return true;
   }
   return bands.some((b) => {
-    if (b.beam.id === selfId) return false;
+    if (skip.has(b.beam.id)) return false;
     const along = sub(b.ends.end, b.ends.start);
     const mid = { x: (b.ends.start.x + b.ends.end.x) / 2, y: (b.ends.start.y + b.ends.end.y) / 2 };
     return hits(mid, normalize(along), len(along) / 2, b.width / 2);
