@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import oracle from './fixtures/notation_oracle.json';
 import { cases, cat, runCase } from './fixtures/parityCases';
-import { autoMergePass, resyncNotations, type Naming } from './notations';
+import { assignCustom, autoMergePass, customDefFromResults, customOverrides, resyncNotations, type CustomDef, type Naming } from './notations';
 import type { Results } from './detailing';
 
 type Snap = {
@@ -13,7 +13,11 @@ type Run = Snap & {
   merge: { merge_thr_bot: number; merge_thr_stirrup: number; user_prefix: string };
   edits?: Results;
   before_resync?: Snap;
-  assign?: unknown;
+  assign?: [string, string | null, boolean, string][];
+  definitions_in?: Record<string, CustomDef>;
+  definitions_out?: Record<string, CustomDef>;
+  custom_beam_notations?: [string, string][];
+  after_assign_resync?: Snap;
 };
 const runs = oracle as unknown as Record<string, Run>;
 
@@ -60,5 +64,34 @@ describe('resyncNotations', () => {
     for (const [b, f] of Object.entries(run.edits!)) Object.assign(results[b], f);
     resyncNotations(n, results, chains);
     expectSnap(n, results, run, 'after');
+  });
+});
+
+describe('custom notations', () => {
+  it('define, assign, refuse, release, then name like FPG', () => {
+    const run = runs['20d_on__custom'];
+    const { n, results, chains } = name('20d_on__custom');
+    const seeds = { C1: run.assign![0][0], C2: run.assign![3][0] }; // each definition is seeded from its first assignee
+    const defs: Record<string, CustomDef> = {};
+    for (const [c, beam] of Object.entries(seeds)) defs[c] = customDefFromResults(results[beam]);
+    expect(defs).toEqual(run.definitions_in);
+    const assign: Record<string, string> = {};
+    for (const [beam, c, ok, msg] of run.assign!)
+      expect(assignCustom(defs, assign, results, n, beam, c, '', cat), `${beam} ${c}`).toEqual([ok, msg]);
+    expect(defs).toEqual(run.definitions_out);
+    expect(Object.entries(assign).sort()).toEqual(run.custom_beam_notations);
+
+    const custom = { customAssign: assign, customOverride: customOverrides(defs, assign, cat) };
+    resyncNotations(n, results, chains, custom);
+    expectSnap(n, results, run.after_assign_resync!, 'after assign');
+
+    // FPG's pass re-maps from demand first, as designStory does; customOverride then restores the definitions' bars
+    const c = cases['20d_on'];
+    const fresh = runCase({ ...c, edits: undefined });
+    const again = autoMergePass(fresh.results, fresh.chains, fresh.excluded, {
+      minDiffLongitudinal: c.settings.min_diff_longitudinal, mergeThrBot: 200, mergeThrStirrup: 10, prefix: 'B', cat, ...custom,
+    });
+    expectSnap(again, fresh.results, run, 'pass');
+    expect([...again.uniqueDesigns.values()].map((d) => !!d.custom)).toEqual(run.unique_designs.map((u) => !!u[2]));
   });
 });

@@ -24,6 +24,7 @@ import {
   getBaseDia,
   getMaxBarDiaInComb,
   getProvAst,
+  getStirrupArea,
   getStirrupDia,
   getStirrupSpacing,
   isFourBarOption,
@@ -577,3 +578,117 @@ export function notationAnchorageNotes(beamNames: Map<string, string>, results: 
   }
   return notes;
 }
+
+// ── Custom notations (FPG framing/notations.py, custom part) ──
+
+/** The nine bar fields a custom definition owns; its section comes from the first beam assigned. */
+export const CUSTOM_FIELDS = ['TopRebar_i', 'TopRebar_mid', 'TopRebar_j', 'BotRebar_i', 'BotRebar_mid', 'BotRebar_j', 'Stirrup_i', 'Stirrup_mid', 'Stirrup_j'] as const;
+export type CustomField = (typeof CUSTOM_FIELDS)[number];
+export type CustomDef = { width: number | null; depth: number | null } & Record<CustomField, string>;
+
+/** FPG make_blank_custom_definition */
+export const blankCustomDef = (): CustomDef => ({
+  width: null, depth: null,
+  TopRebar_i: '3#12', TopRebar_mid: '3#12', TopRebar_j: '3#12',
+  BotRebar_i: '3#12', BotRebar_mid: '3#12', BotRebar_j: '3#12',
+  Stirrup_i: '#8@150 2L', Stirrup_mid: '#8@150 2L', Stirrup_j: '#8@150 2L',
+});
+
+/** FPG custom_definition_from_results: a definition seeded from one beam's section and bars. */
+export function customDefFromResults(r: R): CustomDef {
+  const d = blankCustomDef();
+  d.width = Number(r.Width ?? 300.0);
+  d.depth = Number(r.Depth ?? 450.0);
+  for (const f of CUSTOM_FIELDS) if (r[f]) d[f] = r[f];
+  return d;
+}
+
+/** FPG sync_provided_areas: provided areas follow the bars a beam now holds. */
+export function syncProvidedAreas(r: R, cat: Cat = DEFAULT_REBAR_OPTIONS): void {
+  for (const p of ['i', 'mid', 'j']) {
+    r[`TopRebarArea_${p}`] = getProvAst(r[`TopRebar_${p}`], cat);
+    r[`BotRebarArea_${p}`] = getProvAst(r[`BotRebar_${p}`], cat);
+    r[`ShearArea_${p}_prov`] = getStirrupArea(r[`Stirrup_${p}`]);
+  }
+}
+
+/**
+ * FPG assign_custom_notation_to_beam (name null releases). Mutates `defs` (the first
+ * assignment stamps the section), `assign`, the beam's results and, if given, the
+ * naming. Refuses an unknown name or a beam whose section differs by more than 0.5 mm.
+ */
+export function assignCustom(
+  defs: Record<string, CustomDef>, assign: Record<string, string>, results: Results, naming: Naming | null,
+  beam: string, name: string | null, label = '', cat: Cat = DEFAULT_REBAR_OPTIONS,
+): [boolean, string] {
+  const who = label || beam;
+  if (!name) {
+    const was = assign[beam];
+    delete assign[beam];
+    return [true, was ? `Beam ${who} released from '${was}' back to automatic naming.` : ''];
+  }
+  const def = defs[name];
+  if (!def) return [false, `'${name}' has no definition.\n\nDefine it in the Custom Beams manager first.`];
+  const r = results[beam];
+  if (!r || r.Type !== 'Beam') return [false, `No design results are loaded for beam ${who}.`];
+  const w = Number(r.Width ?? 300.0), d = Number(r.Depth ?? 450.0);
+  if (def.width == null || def.depth == null) [def.width, def.depth] = [w, d];
+  else if (Math.abs(def.width - w) > 0.5 || Math.abs(def.depth - d) > 0.5)
+    return [false, `Section mismatch \u2014 cannot assign '${name}' to beam ${who}.\n\n'${name}' is defined for ${pyFmt0(def.width)}x${pyFmt0(def.depth)}mm, but this beam is ${pyFmt0(w)}x${pyFmt0(d)}mm in the model.\n\nA single beam notation cannot describe two different cross-sections.`];
+  for (const f of CUSTOM_FIELDS) r[f] = def[f];
+  syncProvidedAreas(r, cat);
+  assign[beam] = name;
+  naming?.beamNames.set(beam, name);
+  return [true, `Beam ${who} assigned custom notation '${name}'.`];
+}
+
+/** FPG custom_definition_design_key: the schedule key of a definition (legs from the left stirrup). */
+export function customDesignKey(def: CustomDef): DesignKey {
+  const split = (s: string): [string, string] => {
+    const p = splitWs(String(s ?? ''));
+    return p.length >= 2 ? [p[0], p[1]] : [s ?? '', '2L'];
+  };
+  const [si, legs] = split(def.Stirrup_i), [sm] = split(def.Stirrup_mid), [sj] = split(def.Stirrup_j);
+  return [Number(def.width ?? 0), Number(def.depth ?? 0), def.TopRebar_i, def.TopRebar_mid, def.TopRebar_j, def.BotRebar_i, def.BotRebar_mid, def.BotRebar_j, si, sm, sj, legs];
+}
+
+/**
+ * FPG _apply_custom_notation_overrides, as a NamingOptions.customOverride: every assigned
+ * beam carries its definition's bars and name, each custom name gets one schedule entry
+ * (never merged with a value-identical auto one), and unused entries are pruned.
+ */
+export const customOverrides =
+  (defs: Record<string, CustomDef>, assign: Record<string, string>, cat: Cat = DEFAULT_REBAR_OPTIONS) =>
+  (n: Naming, results: Results): boolean => {
+    let changed = false;
+    const done = new Set<string>();
+    for (const [b, name] of Object.entries(assign)) {
+      const def = defs[name];
+      const r = results[b];
+      if (!def || !r || r.Type !== 'Beam') continue; // missing definition, or a beam of another story
+      for (const f of CUSTOM_FIELDS)
+        if (r[f] !== def[f]) {
+          r[f] = def[f];
+          changed = true;
+        }
+      syncProvidedAreas(r, cat);
+      if (n.beamNames.get(b) !== name) {
+        n.beamNames.set(b, name);
+        changed = true;
+      }
+      if (!done.has(name)) {
+        done.add(name);
+        const id = `custom:${name}`; // identity, not value: FPG's CustomDesignKey
+        n.uniqueDesigns.delete(id);
+        n.uniqueDesigns.set(id, { key: customDesignKey({ ...def, width: def.width ?? Number(r.Width ?? 300.0), depth: def.depth ?? Number(r.Depth ?? 450.0) }), name, custom: true });
+        changed = true;
+      }
+    }
+    const used = new Set(n.beamNames.values());
+    for (const [id, d] of [...n.uniqueDesigns])
+      if (!used.has(d.name)) {
+        n.uniqueDesigns.delete(id);
+        changed = true;
+      }
+    return changed;
+  };

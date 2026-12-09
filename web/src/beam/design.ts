@@ -6,7 +6,7 @@ import { emptyBeamDesign, storyElevations } from '../model/types';
 import { groupCollinearBeams, type Frame } from './engine/chains';
 import { columnJointSet, floorColumnFrames } from './engine/checking';
 import { applyRebarMapping, roundedJoint, type Results } from './engine/detailing';
-import { autoMergePass, resyncNotations, type Naming, type NamingOptions } from './engine/notations';
+import { autoMergePass, customOverrides, resyncNotations, type Naming, type NamingOptions } from './engine/notations';
 import { DEFAULT_REBAR_OPTIONS, getProvAst, getStirrupArea, pyRound, type RebarOption } from './engine/rebar';
 
 export type StoryDesign = {
@@ -108,7 +108,9 @@ export function designStory(model: Model, story: string, naming?: NamingOptions)
     minDiffStirrups: b.settings.minDiffStirrups,
     enforce20d: b.settings.enforce20d,
   });
-  const names = naming && autoMergePass(results, chains, excluded, { minDiffLongitudinal: b.settings.minDiffLongitudinal, cat, ...naming });
+  // custom notations (FPG custom_beam_notations): an assigned beam always carries its definition's bars
+  const custom = { customAssign: b.customAssign ?? {}, customOverride: customOverrides(b.customDefs ?? {}, b.customAssign ?? {}, cat) };
+  const names = naming && autoMergePass(results, chains, excluded, { minDiffLongitudinal: b.settings.minDiffLongitudinal, cat, ...naming, ...custom });
   for (const [id, fields] of Object.entries(b.overrides)) {
     const r = results[id];
     if (!r) continue;
@@ -119,7 +121,8 @@ export function designStory(model: Model, story: string, naming?: NamingOptions)
       else r[`${AREA[kind]}_${pos}`] = getProvAst(value, cat);
     }
   }
-  if (names) resyncNotations(names, results, chains, naming);
+  if (names) resyncNotations(names, results, chains, { ...naming, ...custom });
+  else custom.customOverride({ beamNames: new Map(), uniqueDesigns: new Map() }, results);
   const chainOf: Record<string, string> = {};
   for (const [name, chain] of Object.entries(chains)) for (const f of chain) chainOf[f.Name] = name;
   const noData = new Set(frames.filter((f) => f.Type === 'Beam' && !b.demand[f.Name]).map((f) => f.Name));

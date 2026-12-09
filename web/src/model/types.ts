@@ -303,11 +303,17 @@ export const DEFAULT_BEAM_DESIGN_SETTINGS: BeamDesignSettings = {
   enforce20d: true, minDiffLongitudinal: 0, minDiffStirrups: 0, excludedCombs: {},
 };
 
+export type CustomBeamDef = { width: number | null; depth: number | null } & Record<RebarField, string>;
+
 export interface BeamDesign {
   settings: BeamDesignSettings;
   /** by beam id */
   demand: Record<string, Demand>;
   overrides: Record<string, Partial<Record<RebarField, string>>>;
+  /** custom notations by name (FPG custom_beam_definitions); section null until first assigned */
+  customDefs?: Record<string, CustomBeamDef>;
+  /** beam id → custom notation name (FPG custom_beam_notations) */
+  customAssign?: Record<string, string>;
   fetchedAt?: string;
   geomHash?: string;
   warnings?: string[];

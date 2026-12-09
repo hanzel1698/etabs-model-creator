@@ -31,7 +31,7 @@ export function scheduleRows(model: Model, stories: string[], naming: NamingOpti
     const counts = new Map<string, number>();
     for (const name of n.beamNames.values()) counts.set(name, (counts.get(name) ?? 0) + 1);
     const groups = beamSimilarityGroups(n.uniqueDesigns);
-    const custom = new Set(Object.values(naming.customAssign ?? {}));
+    const custom = new Set(Object.values(model.beamDesign?.customAssign ?? {}));
     const seen = new Set<string>();
     const designs = [...n.uniqueDesigns.values()].sort((a, b) => compareNotations(a.name, b.name, custom));
     for (const { key: k, name } of designs) {

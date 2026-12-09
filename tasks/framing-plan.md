@@ -96,7 +96,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
 - [x] You check the names against FPG on a real project. (2026-12-09, SASCI Sulthan Bathery GF vs FPG v3: all 73 beams and 20 notations identical once EMC matches ETABS; see the closing report)
 
 ### Phase 3: Custom notations
-- [ ] **Task 5: Custom notation data and engine** (M)
+- [x] **Task 5: Custom notation data and engine** (M)
   - Files: `model/types.ts`, `beam/custom.ts` (+ test), `notations.ts`, `beam/design.ts`
   - Acceptance:
     - Assign, clear, define, rename and delete work as pure functions, and each one goes through undo.
