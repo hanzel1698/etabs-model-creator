@@ -297,6 +297,12 @@ export interface BeamDesignSettings {
   minDiffStirrups: number;
   /** bar combinations taken out of the catalogue, per face */
   excludedCombs: Record<string, { top?: boolean; bottom?: boolean }>;
+  /** Generate Framing Plan dialog (FPG user_prefix, merge_thr_bot, merge_thr_stirrup); absent = FPG defaults */
+  notationPrefix?: string;
+  mergeThrBot?: number;
+  mergeThrStirrup?: number;
+  /** stories to generate; absent = all */
+  framingStories?: string[];
 }
 
 export const DEFAULT_BEAM_DESIGN_SETTINGS: BeamDesignSettings = {

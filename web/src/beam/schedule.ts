@@ -1,5 +1,5 @@
 // The Beam Schedule: one row per notation per story, as FPG's build_schedule_rows.
-import type { Model } from '../model/types';
+import type { BeamDesignSettings, Model } from '../model/types';
 import { designStory } from './design';
 import { beamSimilarityGroups, compareNotations, notationAnchorageNotes, type NamingOptions } from './engine/notations';
 
@@ -19,6 +19,18 @@ export type ScheduleRow = {
   count: number;
   /** 20d anchorage review notes of its beams (empty: none) */
   review: string[];
+};
+
+/** The dialog's naming settings, with FPG's defaults (prefix B, 200 mm², 10 mm²/m). */
+export const namingOf = (s: BeamDesignSettings): NamingOptions => ({
+  prefix: s.notationPrefix ?? 'B', mergeThrBot: s.mergeThrBot ?? 200, mergeThrStirrup: s.mergeThrStirrup ?? 10,
+});
+
+/** Stories ticked for the framing plan: the saved list, else all (a renamed or removed story drops out). */
+export const framingStories = (m: Model): string[] => {
+  const all = m.stories.map((s) => s.name);
+  const pick = m.beamDesign?.settings.framingStories;
+  return pick ? all.filter((n) => pick.includes(n)) : all;
 };
 
 /** Schedule rows of `stories`, in model order; each story is named on its own, as FPG names a floor. */
