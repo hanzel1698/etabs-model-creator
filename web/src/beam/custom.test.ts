@@ -8,7 +8,7 @@ import { modelOf } from './engine/fixtures/parityModel';
 import { blankCustomDef } from './engine/notations';
 import { scheduleRows } from './schedule';
 
-const C1 = { ...blankCustomDef(), TopRebar_i: '3#20', TopRebar_j: '3#20', Stirrup_i: '#10@100 2L' };
+const C1 = { ...blankCustomDef(), TopRebar_i: '3#25', TopRebar_j: '3#20', Stirrup_i: '#10@100 2L' };
 
 describe('custom notations on the model', () => {
   const base = modelOf(cases['20d_on']);
@@ -53,7 +53,7 @@ describe('custom notations on the model', () => {
     m = withDesign(m, assignCustomBeam(m, b2.id, 'C1').design);
     for (const d of [designStory(m, 'L1'), designStory(m, 'L1', {})])
       for (const id of [a.id, b2.id]) {
-        expect(d.results[id].TopRebar_i).toBe('3#20');
+        expect(d.results[id].TopRebar_i).toBe('3#25');
         expect(d.results[id].Stirrup_i).toBe('#10@100 2L');
       }
     expect(designStory(m, 'L1', {}).naming!.beamNames.get(a.id)).toBe('C1');
@@ -65,5 +65,38 @@ describe('custom notations on the model', () => {
   it('an old project without custom fields still designs', () => {
     expect(base.beamDesign?.customDefs).toBeUndefined();
     expect(() => scheduleRows(base, ['L1'])).not.toThrow();
+  });
+});
+
+describe('custom notations in the store', () => {
+  it('survive undo, redo, save and reload', async () => {
+    const { useApp } = await import('../model/store');
+    const { emptyModel } = await import('../model/types');
+    const s = () => useApp.getState();
+    const m0 = modelOf(cases['20d_on']);
+    const [a] = m0.beams.filter((x) => x.story === 'L1');
+    s().setModel(m0);
+    s().enterBeamDesign();
+    s().setBeamDesign((b) => defineCustom(b, 'C1', C1));
+    const r = assignCustomBeam(s().model, a.id, 'C1');
+    s().setBeamDesign(() => r.design);
+    const bars = () => designStory(s().model, 'L1', {}).results[a.id].TopRebar_i;
+    expect(bars()).toBe('3#25');
+
+    s().undo();
+    expect(s().model.beamDesign!.customAssign ?? {}).toEqual({});
+    expect(bars()).toBe('3#20'); // the designed bar again
+    s().redo();
+    expect(s().model.beamDesign!.customAssign).toEqual({ [a.id]: 'C1' });
+
+    // save writes JSON.stringify(model); open does setModel({ ...emptyModel(), ...j.model }) (model/persist.ts)
+    const saved = JSON.parse(JSON.stringify({ model: s().model }));
+    const before = scheduleRows(s().model, ['L1']);
+    s().exitBeamDesign();
+    s().setModel(emptyModel());
+    s().setModel({ ...emptyModel(), ...saved.model });
+    expect(s().model.beamDesign!.customDefs!.C1).toEqual({ ...C1, width: expect.any(Number), depth: expect.any(Number) });
+    expect(bars()).toBe('3#25');
+    expect(scheduleRows(s().model, ['L1'])).toEqual(before);
   });
 });

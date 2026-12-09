@@ -116,7 +116,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
   - Deps: 5
 
 ### Checkpoint B
-- [ ] Tests pass. Custom notations survive save, reload and undo.
+- [x] Tests pass. Custom notations survive save, reload and undo.
 
 ### Phase 4: Generate dialog and outputs
 - [ ] **Task 7: Generate Framing Plan & Beam Schedule dialog** (M)
