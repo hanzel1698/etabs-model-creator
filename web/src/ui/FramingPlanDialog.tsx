@@ -8,6 +8,10 @@ import { suggestOrient } from '../export/sheets';
 import { plansPdf } from '../export/pdf';
 import { pickExportFolder, projectName, writeToFolder } from '../model/persist';
 import { log } from '../log/sessionLog';
+import { scheduleWorkbook } from '../beam/scheduleExport';
+
+// FPG file names: "<model> - <story> - Framing Plan", with characters Windows refuses taken out
+const fileOf = (parts: string[], ext: string) => `${parts.filter(Boolean).join(' - ').replace(/[\\/*?:"<>|]/g, '')}${ext}`;
 
 const POS = ['Left', 'Mid', 'Right'];
 
@@ -50,12 +54,43 @@ export function FramingPlanDialog() {
       if (!ds.length) return toast('No beams on the picked stories.');
       const doc = await plansPdf(ds.map((item) => ({ item, o: suggestOrient(item) })));
       // FPG: "<model> - <story> - Framing Plan.pdf"
-      const file = `${[name, picked.length === 1 ? picked[0] : '', 'Framing Plan'].filter(Boolean).join(' - ').replace(/[\\/*?:"<>|]/g, '')}.pdf`;
+      const file = fileOf([name, picked.length === 1 ? picked[0] : '', 'Framing Plan'], '.pdf');
       const saved = dir ? await writeToFolder(dir, file, doc.output('blob')) : (doc.save(file), file);
       log('file', `Exported ${saved}${dir ? ` to ${dir.name}` : ''} (${ds.length} framing plan sheets)`);
       if (saved !== file) toast(`Saved as ${saved} (${file} is open elsewhere)`);
     } catch (e) {
       toast(`PDF export failed: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // one workbook per story, as FPG writes one per floor
+  const exportExcel = async () => {
+    setBusy(true);
+    try {
+      const dir = await pickExportFolder();
+      if (dir === undefined) return;
+      const name = projectName();
+      const when = new Date().toLocaleString('sv-SE'); // FPG's YYYY-MM-DD HH:MM:SS
+      for (const story of picked.filter((st) => rows.some((r) => r.story === st))) {
+        const wb = await scheduleWorkbook(model, story, naming, name, when);
+        const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const file = fileOf([name, story, 'Beam Schedule'], '.xlsx');
+        let saved = file;
+        if (dir) saved = await writeToFolder(dir, file, blob);
+        else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = file;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+        log('file', `Exported ${saved}${dir ? ` to ${dir.name}` : ''}`);
+        if (saved !== file) toast(`Saved as ${saved} (${file} is open elsewhere)`);
+      }
+    } catch (e) {
+      toast(`Excel export failed: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -84,7 +119,9 @@ export function FramingPlanDialog() {
           <button disabled={busy || !picked.length} onClick={exportPdf} title="Framing plan of each picked story (A2, two A3 sheets per page); stepped down beams on their own sheet">
             {busy ? 'Exporting…' : 'Export PDF…'}
           </button>
-          <button disabled title="Coming soon (task 9)">Export Excel…</button>
+          <button disabled={busy || !rows.length} onClick={exportExcel} title="Beam schedule workbook of each picked story: Beam Schedule, Beam Schedule for checking, Rebar Checking, Legend">
+            Export Excel…
+          </button>
         </div>
         <div className="framing-table">
           {!rows.length && <div className="muted">No designed beams on the picked stories. Run Beam design with ETABS demand first.</div>}

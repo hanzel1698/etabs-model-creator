@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "dxf-parser": "^1.1.2",
+    "exceljs": "^4.4.0",
     "idb-keyval": "^6.2.1",
     "jspdf": "^2.5.2",
     "pdfjs-dist": "^4.10.38",

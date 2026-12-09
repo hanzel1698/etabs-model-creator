@@ -137,7 +137,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
     - Each sheet has a title block with model, story and version.
   - Verify: a unit test on the page split and the label set; compare by eye against FPG's PDF for the same model.
   - Deps: 7
-- [ ] **Task 9: Beam schedule Excel with exceljs** (M)
+- [x] **Task 9: Beam schedule Excel with exceljs** (M)
   - Files: `web/package.json`, `web/src/beam/scheduleExport.ts` (+ test), `FramingPlanDialog.tsx`
   - Acceptance:
     - The `.xlsx` has the sheets Beam Schedule, Beam Schedule for Checking, Rebar Checking and Legend.
@@ -147,7 +147,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
   - Deps: 7
 
 ### Checkpoint C (complete)
-- [ ] All tests pass, and `npm --prefix web run build` is clean.
+- [x] All tests pass, and `npm --prefix web run build` is clean.
 - [ ] On one real model, EMC's PDF and Excel agree with FPG's.
 - [ ] You sign off.
 
