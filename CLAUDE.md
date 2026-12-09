@@ -1,0 +1,5 @@
+- Run web tests with `npm --prefix web run test`.
+- Know that `python bridge/selftest.py` starts a new blank ETABS instance and closes it afterwards.
+- Keep `.dxf` files with CRLF line endings.
+- Make new model fields optional so older `.emc.json` files still load.
+- Keep app values in mm; the bridge switches ETABS to kN-mm-C and restores units afterwards.
