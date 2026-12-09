@@ -4,6 +4,7 @@ import { bySize, sectionGroup } from './sectionGroups';
 import { SelectByDialog } from './SelectByDialog';
 import { PropertiesDialog } from './PropertiesDialog';
 import { PlanSheetsDialog } from './PlanSheetsDialog';
+import { CustomBeamsDialog } from './CustomBeamsDialog';
 import { Is875Dialog } from './Is875';
 import { FrameLoadDialog, JointLoadDialog, LoadPatternsDialog, ShellLoadDialog } from './LoadDialogs';
 import { StairParamsDialog, StairPushDialog, StairResultsDialog, StairSetLoadsDialog } from './StairPanel';
@@ -70,6 +71,8 @@ export function Dialogs() {
       return <UpstandDialog beamId={d.beamId} />;
     case 'planSheets':
       return <PlanSheetsDialog />;
+    case 'customBeams':
+      return <CustomBeamsDialog />;
     case 'bathSectionsPdf':
       return <SectionsExportDialog />;
     case 'loadPatterns':

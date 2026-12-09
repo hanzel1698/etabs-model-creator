@@ -106,7 +106,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
     - An old `.emc.json` loads.
   - Verify: tests pass
   - Deps: 3
-- [ ] **Task 6: Custom Beams manager and assigning in design mode** (M)
+- [x] **Task 6: Custom Beams manager and assigning in design mode** (M)
   - Files: `ui/CustomBeamsDialog.tsx`, `MenuBar.tsx`, the dialog registry, `ui/BeamDesignPanel.tsx`
   - Acceptance:
     - You can list, create, edit, seed from a selected beam, rename and delete definitions.

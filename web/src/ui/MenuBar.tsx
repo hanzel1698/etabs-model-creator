@@ -309,8 +309,8 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
       items: [
         { label: 'Beam design', checked: beamDesign, disabled: inStair, title: 'Design beam rebar from the ETABS concrete design (Framing Plan Generator rules); the building is read-only meanwhile', run: () => (beamDesign ? st().exitBeamDesign() : st().enterBeamDesign()) },
         'sep',
-        // shortcut: placeholders until tasks 6 and 7 of tasks/framing-plan.md land
-        { label: 'Custom beams…', disabled: true, title: 'Coming soon: name beam designs yourself and assign them to beams' },
+        { label: 'Custom beams…', disabled: inStair, title: 'Name beam designs yourself; assign them to beams in Beam design', run: () => openDialog({ kind: 'customBeams' }) },
+        // shortcut: placeholder until task 7 of tasks/framing-plan.md lands
         { label: 'Generate Framing Plan & Beam Schedule…', disabled: true, title: 'Coming soon: framing plan PDF and beam schedule Excel for the stories you pick' },
       ],
     },

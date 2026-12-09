@@ -264,6 +264,7 @@ const DIALOG_NAMES: Record<Dialog['kind'], string> = {
   move: 'Move',
   selectBy: 'Select by',
   planSheets: 'Export plan sheets',
+  customBeams: 'Custom beams',
   bathSectionsPdf: 'Export bathroom sections',
   sections: 'Sections',
   stories: 'Stories',

@@ -4,6 +4,8 @@ import { emptyBeamDesign, type BeamDesign, type RebarField } from '../model/type
 import { bridge } from '../etabs/bridgeClient';
 import { beamRows, designFor, geomHash, isBeamDesignStale, sizeOf } from '../beam/design';
 import { choicesFor, rebarChoices, recheck, setOverride } from '../beam/edits';
+import { assignCustomBeam } from '../beam/custom';
+import { openDialog } from './dialogState';
 import { beamCardRebarChoices, DEFAULT_REBAR_OPTIONS } from '../beam/engine/rebar';
 
 /** which face each bar can go on at all, from its type (no exclusions applied); topMid holds every top bar */
@@ -60,6 +62,22 @@ export function BeamDesignPanel() {
 
   if (!open) return null;
 
+  // one undo step for the whole selection; refused beams keep their naming and say why
+  const assignCustom = (name: string | null) => {
+    let m = model;
+    const refused: string[] = [];
+    for (const id of beamIds) {
+      const r = assignCustomBeam(m, id, name);
+      if (r.ok) m = { ...m, beamDesign: r.design };
+      else refused.push(r.message.split('\n\n').slice(0, 2).join(' '));
+    }
+    if (m !== model) set(() => m.beamDesign!);
+    if (refused.length) toast(refused.length === 1 ? refused[0] : `${refused.length} beams refused. ${refused[0]}`);
+  };
+  const customNames = Object.keys(bd.customDefs ?? {});
+  const assigned = new Set(beamIds.map((id) => bd.customAssign?.[id] ?? ''));
+  const commonCustom = assigned.size > 1 ? null : ([...assigned][0] ?? '');
+
   const fetchDemand = async () => {
     setBusy(true);
     try {
@@ -96,10 +114,12 @@ export function BeamDesignPanel() {
     if (!d || !r) return null;
     const ov = bd.overrides[id] ?? {};
     const w = warnings?.[id];
+    const custom = bd.customAssign?.[id];
     return (
       <div key={id} className="beam-card">
         <div className="beam-card-head">
           <b>{beam.name ?? id}</b> <span>{beam.section}</span> <span className="muted">{beam.story}</span>
+          {custom && <span className="beam-custom" title="Custom notation: its bars come from the definition (Beam Design → Custom beams…)">{custom}</span>}
           <div className="muted beam-line">{`${d.chainOf[id].replace(/ \[[^\]]*\]/, '')} · ${beam.name ?? id}`}</div>
         </div>
         {(() => {
@@ -131,10 +151,10 @@ export function BeamDesignPanel() {
                     const prov = row.prov.includes('{p}') ? row.prov.replace('{p}', p) : `${row.prov}_${p}`;
                     return (
                       <td key={p} className={ov[field] ? 'overridden' : ''}>
-                        <select aria-label={`${beam.name ?? id} ${row.label} ${p}`} value={cur} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
+                        <select aria-label={`${beam.name ?? id} ${row.label} ${p}`} value={cur} disabled={!!custom} title={custom ? `Set by custom notation ${custom}` : undefined} onChange={(e) => set((b) => setOverride(b, id, field, e.target.value))}>
                           {choicesFor(choices, field, cur).map((c) => <option key={c}>{c}</option>)}
                         </select>
-                        {ov[field] && (
+                        {ov[field] && !custom && (
                           <button className="beam-reset" title="Back to the designed bar" onClick={() => set((b) => setOverride(b, id, field, null))}>↺</button>
                         )}
                         <div className="muted beam-area">{n0(r[`${row.req}_${p}`])} / {n0(r[prov])} / {diff(r[`${row.req}_${p}`], r[prov])}</div>
@@ -174,6 +194,20 @@ export function BeamDesignPanel() {
         <button disabled={busy} onClick={fetchDemand} title="Read the required steel of every beam from the ETABS concrete design">
           {busy ? 'Fetching…' : 'Fetch from ETABS'}
         </button>
+        <label className="beam-custom-pick" title="Give the selected beams a notation you defined (Custom beams…), or back to automatic naming">
+          Custom notation{' '}
+          <select
+            aria-label="Custom notation of the selected beams"
+            disabled={!beamIds.length}
+            value={commonCustom ?? '*'}
+            onChange={(e) => (e.target.value === '+' ? openDialog({ kind: 'customBeams' }) : assignCustom(e.target.value || null))}
+          >
+            {commonCustom === null && <option value="*" disabled>mixed</option>}
+            <option value="">automatic</option>
+            {customNames.map((n) => <option key={n}>{n}</option>)}
+            <option value="+">Manage…</option>
+          </select>
+        </label>
         <button className={showSettings ? 'on' : ''} onClick={() => setShowSettings(!showSettings)}>Settings</button>
         <button disabled={!beamIds.length} onClick={() => setWarnings(recheck(model, beamIds))} title="Check the beam lines of the selected beams against the detailing rules">
           Accept

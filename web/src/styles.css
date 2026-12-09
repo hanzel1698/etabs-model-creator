@@ -1669,3 +1669,40 @@ div.sheet-col-btns button {
   background: rgba(217, 119, 6, 0.25);
   border-color: #d97706;
 }
+/* Beam Design → Custom beams */
+.custom-beams {
+  display: flex;
+  gap: 12px;
+  min-height: 220px;
+}
+.custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+.custom-list button {
+  text-align: left;
+}
+.custom-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.custom-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.beam-custom {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--accent2);
+  border-radius: 3px;
+  color: var(--accent2);
+  font-size: 11px;
+}
+.beam-custom-pick {
+  font-size: 12px;
+}
