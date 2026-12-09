@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, toast } from '../model/store';
 import { emptyBeamDesign, type BeamDesign, type RebarField } from '../model/types';
 import { bridge } from '../etabs/bridgeClient';
-import { beamRows, designFor, geomHash, isBeamDesignStale } from '../beam/design';
+import { beamRows, designFor, geomHash, isBeamDesignStale, sizeOf } from '../beam/design';
 import { choicesFor, rebarChoices, recheck, setOverride } from '../beam/edits';
 import { beamCardRebarChoices, DEFAULT_REBAR_OPTIONS } from '../beam/engine/rebar';
 
@@ -24,6 +24,16 @@ const diff = (req: unknown, prov: unknown) => {
   const d = Math.round(prov - req);
   return d < 0 ? `−${-d}` : `+${d}`;
 };
+const ELEV_PX_PER_MM = 0.08;
+type Elev = { top: number; depth: number; sunk: boolean };
+/** Row elevation, mm from the story level: top at dz − sink, so a sunk (cast lower) beam sits lower by its sink. */
+export function rowElevation(beams: { id: string; dz?: number; sink?: number; depth: number }[]) {
+  const g = new Map<string, Elev>(
+    beams.map((b) => [b.id, { top: (b.dz ?? 0) - (b.sink ?? 0), depth: b.depth, sunk: (b.sink ?? 0) > 0 }]),
+  );
+  const vals = [...g.values()];
+  return { g, hi: Math.max(0, ...vals.map((e) => e.top)), lo: Math.min(...vals.map((e) => e.top - e.depth)) };
+}
 
 /** Bottom drawer of beam design mode: one card per selected beam with its rebar, editable. */
 export function BeamDesignPanel() {
@@ -46,7 +56,7 @@ export function BeamDesignPanel() {
   const choices = useMemo(() => rebarChoices(bd.settings), [bd.settings]);
   const stale = useMemo(() => isBeamDesignStale(model), [model]);
   // a check result describes the data it ran on: drop it when any input changes
-  useEffect(() => setWarnings(null), [bd.overrides, bd.lowered, bd.settings, bd.demand]);
+  useEffect(() => setWarnings(null), [bd.overrides, bd.settings, bd.demand]);
 
   if (!open) return null;
 
@@ -68,8 +78,6 @@ export function BeamDesignPanel() {
   const settings = (patch: Partial<BeamDesign['settings']>) => set((b) => ({ ...b, settings: { ...b.settings, ...patch } }));
   const exclude = (comb: string, face: 'top' | 'bottom', on: boolean) =>
     settings({ excludedCombs: { ...bd.settings.excludedCombs, [comb]: { ...bd.settings.excludedCombs[comb], [face]: on } } });
-  const lower = (id: string, on: boolean) =>
-    set((b) => ({ ...b, lowered: on ? [...b.lowered, id] : b.lowered.filter((x) => x !== id) }));
   const drag = (e: React.PointerEvent) => {
     const parent = ref.current?.parentElement;
     if (!parent) return;
@@ -81,7 +89,7 @@ export function BeamDesignPanel() {
     e.preventDefault();
   };
 
-  const card = (id: string) => {
+  const card = (id: string, el: ReturnType<typeof rowElevation>) => {
     const beam = model.beams.find((b) => b.id === id)!;
     const d = designs.get(beam.story);
     const r = d?.results[id];
@@ -94,6 +102,18 @@ export function BeamDesignPanel() {
           <b>{beam.name ?? id}</b> <span>{beam.section}</span> <span className="muted">{beam.story}</span>
           <div className="muted beam-line">{`${d.chainOf[id].replace(/ \[[^\]]*\]/, '')} · ${beam.name ?? id}`}</div>
         </div>
+        {(() => {
+          const e = el.g.get(id)!;
+          const y = (z: number) => (el.hi - z) * ELEV_PX_PER_MM;
+          return (
+            <div className="beam-elev" style={{ height: y(el.lo) }} title={e.sunk ? 'Elevation (depth only): cast lower, sunk below the story level' : 'Elevation: depth only, not to length'}>
+              <div className="beam-elev-level" style={{ top: y(0) }} />
+              <div className={e.sunk ? 'beam-elev-beam sunk' : 'beam-elev-beam'} style={{ top: y(e.top), height: e.depth * ELEV_PX_PER_MM }}>
+                {e.depth}{e.top ? ` @ ${e.top > 0 ? '+' : ''}${Math.round(e.top)}` : ''}
+              </div>
+            </div>
+          );
+        })()}
         {d.noData.has(id) ? (
           <div className="beam-nodata">No design data — fetch from ETABS</div>
         ) : (
@@ -126,9 +146,6 @@ export function BeamDesignPanel() {
             </tbody>
           </table>
         )}
-        <label className="beam-lower">
-          <input type="checkbox" checked={bd.lowered.includes(id)} onChange={(e) => lower(id, e.target.checked)} /> Cast lower
-        </label>
         {r.AnchorageReviewFlag && (
           <div className="beam-anchor">Anchorage review: {[r.AnchorageReviewNotes].flat().filter(Boolean).join(' ')}</div>
         )}
@@ -217,14 +234,20 @@ export function BeamDesignPanel() {
       )}
       <div className="beam-cards">
         {!beamIds.length && <div className="muted beam-hint">Select beams on the plan</div>}
-        {rows.map((row) => (
-          <div key={row.ids[0]} className="beam-row">
-            {row.ids.map((id, k) => [
-              k > 0 && <div key={`gap-${id}`} className={row.col[k - 1] ? 'beam-gap beam-gap-col' : 'beam-gap'} title={row.col[k - 1] ? 'Column' : undefined} />,
-              card(id),
-            ])}
-          </div>
-        ))}
+        {rows.map((row) => {
+          const el = rowElevation(row.ids.map((id) => {
+            const b = model.beams.find((x) => x.id === id)!;
+            return { id, dz: b.dz, sink: b.sink, depth: sizeOf(model, b.section, false).Depth };
+          }));
+          return (
+            <div key={row.ids[0]} className="beam-row">
+              {row.ids.map((id, k) => [
+                k > 0 && <div key={`gap-${id}`} className={row.col[k - 1] ? 'beam-gap beam-gap-col' : 'beam-gap'} title={row.col[k - 1] ? 'Column' : undefined} />,
+                card(id, el),
+              ])}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

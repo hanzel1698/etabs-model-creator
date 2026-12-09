@@ -38,7 +38,7 @@ export function catalogue(b = emptyBeamDesign()): RebarOption[] {
   });
 }
 
-function sizeOf(model: Model, section: string, isColumn: boolean) {
+export function sizeOf(model: Model, section: string, isColumn: boolean) {
   const s = model.frameSections.find((f) => f.name === section);
   if (s?.shape === 'Circle') return { Width: s.t3, Depth: s.t3, Shape: 'Circular' };
   if (s) return { Width: s.t2, Depth: s.t3, Shape: 'Rectangular' };
@@ -95,7 +95,8 @@ export function designStory(model: Model, story: string): StoryDesign {
   const b = model.beamDesign ?? emptyBeamDesign();
   const { frames, results } = storyInput(model, story);
   const chains = groupCollinearBeams(frames.map((f) => ({ ...f })));
-  const excluded = new Set(b.lowered);
+  // a sunk beam is cast lower (FPG excluded_lower_depth_beams)
+  const excluded = new Set(model.beams.filter((x) => x.story === story && (x.sink ?? 0) > 0).map((x) => x.id));
   const cat = catalogue(b);
   applyRebarMapping(results, {
     excluded, chains, cat,

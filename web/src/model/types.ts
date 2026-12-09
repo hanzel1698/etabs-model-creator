@@ -55,7 +55,7 @@ export interface Beam {
   y2: number;
   section: string;
   loads?: FrameLoad[];
-  /** bathroom section check only (never pushed to ETABS): top sunk this many mm below the story level; absent = flush, negative = upstand */
+  /** top sunk this many mm below the story level (never pushed to ETABS); absent = flush, negative = upstand. Beam design treats sink > 0 as cast lower. */
   sink?: number;
 }
 
@@ -308,15 +308,13 @@ export interface BeamDesign {
   /** by beam id */
   demand: Record<string, Demand>;
   overrides: Record<string, Partial<Record<RebarField, string>>>;
-  /** beams cast lower than their neighbours (FPG excluded_lower_depth_beams) */
-  lowered: string[];
   fetchedAt?: string;
   geomHash?: string;
   warnings?: string[];
 }
 
 export const emptyBeamDesign = (): BeamDesign => ({
-  settings: { ...DEFAULT_BEAM_DESIGN_SETTINGS, excludedCombs: {} }, demand: {}, overrides: {}, lowered: [],
+  settings: { ...DEFAULT_BEAM_DESIGN_SETTINGS, excludedCombs: {} }, demand: {}, overrides: {},
 });
 
 export interface Model {
