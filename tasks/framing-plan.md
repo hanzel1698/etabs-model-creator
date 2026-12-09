@@ -128,7 +128,7 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
     - The settings persist in the model.
   - Verify: tests pass; check in the app on a project that has demand.
   - Deps: 4 (and 5, so custom rows appear)
-- [ ] **Task 8: Framing plan PDF** (M–L; split it if it grows past 5 files)
+- [x] **Task 8: Framing plan PDF** (M–L; split it if it grows past 5 files)
   - Files: `web/src/beam/framingPlan.ts` (+ test), `export/pdf.ts` (reused), `FramingPlanDialog.tsx`
   - Acceptance:
     - For each selected story, the sheets show columns, grids with bubbles, and beams with notation labels.

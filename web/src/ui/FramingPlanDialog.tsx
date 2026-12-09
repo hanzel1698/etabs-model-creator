@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
-import { useApp } from '../model/store';
+import { useApp, toast } from '../model/store';
 import { emptyBeamDesign, type BeamDesignSettings } from '../model/types';
 import { framingStories, namingOf, scheduleRows } from '../beam/schedule';
 import { Modal } from './Dialogs';
+import { framingDrawings } from '../beam/framingPlan';
+import { suggestOrient } from '../export/sheets';
+import { plansPdf } from '../export/pdf';
+import { pickExportFolder, projectName, writeToFolder } from '../model/persist';
+import { log } from '../log/sessionLog';
 
 const POS = ['Left', 'Mid', 'Right'];
 
@@ -33,6 +38,29 @@ export function FramingPlanDialog() {
     [model, picked.join('\n'), naming.prefix, naming.mergeThrBot, naming.mergeThrStirrup],
   );
 
+  const [busy, setBusy] = useState(false);
+  const exportPdf = async () => {
+    setBusy(true);
+    try {
+      // pick before building the PDF: the picker needs the click's user activation
+      const dir = await pickExportFolder();
+      if (dir === undefined) return;
+      const name = projectName();
+      const ds = framingDrawings(model, picked, naming, [name, `Generated ${new Date().toLocaleString()}`]);
+      if (!ds.length) return toast('No beams on the picked stories.');
+      const doc = await plansPdf(ds.map((item) => ({ item, o: suggestOrient(item) })));
+      // FPG: "<model> - <story> - Framing Plan.pdf"
+      const file = `${[name, picked.length === 1 ? picked[0] : '', 'Framing Plan'].filter(Boolean).join(' - ').replace(/[\\/*?:"<>|]/g, '')}.pdf`;
+      const saved = dir ? await writeToFolder(dir, file, doc.output('blob')) : (doc.save(file), file);
+      log('file', `Exported ${saved}${dir ? ` to ${dir.name}` : ''} (${ds.length} framing plan sheets)`);
+      if (saved !== file) toast(`Saved as ${saved} (${file} is open elsewhere)`);
+    } catch (e) {
+      toast(`PDF export failed: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Modal title="Generate Framing Plan & Beam Schedule" wide>
       <div className="framing-plan">
@@ -53,7 +81,9 @@ export function FramingPlanDialog() {
           <label>
             Stirrup merge threshold <input value={stir} onChange={(e) => setStir(e.target.value)} onBlur={saveNaming} /> mm²/m
           </label>
-          <button disabled title="Coming soon (task 8)">Export PDF…</button>
+          <button disabled={busy || !picked.length} onClick={exportPdf} title="Framing plan of each picked story (A2, two A3 sheets per page); stepped down beams on their own sheet">
+            {busy ? 'Exporting…' : 'Export PDF…'}
+          </button>
           <button disabled title="Coming soon (task 9)">Export Excel…</button>
         </div>
         <div className="framing-table">
