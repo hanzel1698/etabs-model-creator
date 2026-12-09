@@ -90,6 +90,32 @@ describe('what catches a beam end', () => {
     expect(bearing.warnings[0]).toContain('nothing under its first end');
   });
 
+  it('passes the free tip of a cantilever pointing out of the building', () => {
+    const model: PlanModel = {
+      ...base(),
+      columns: [{ id: 'c1', typeId: 'ct-C1', gx: 'gx1', gy: 'gy1' }],
+      beams: [incoming()],
+    };
+    const bearing = forBeam(model, 'incoming');
+    expect(bearing.ends[1]!.projection).toBe(true);
+    expect(bearing.pass).toBe(true);
+    expect(bearing.warnings).toEqual([]);
+  });
+
+  it('still flags a beam stopping short of a column ahead of it', () => {
+    const model: PlanModel = {
+      ...base(),
+      columns: [
+        { id: 'c1', typeId: 'ct-C1', gx: 'gx1', gy: 'gy1' },
+        { id: 'c2', typeId: 'ct-C1', gx: 'gx1', gy: 'gy2' },
+      ],
+      beams: [{ ...incoming(), end: at(0, 2000) }],
+    };
+    const far = forBeam(model, 'incoming').ends[1]!;
+    expect(far.projection).toBeUndefined();
+    expect(far.note).toBe('nothing catches this end');
+  });
+
   it('passes a beam landing on one of its own depth', () => {
     const model: PlanModel = {
       ...base(),

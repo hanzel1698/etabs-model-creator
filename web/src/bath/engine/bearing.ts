@@ -88,6 +88,8 @@ export interface EndBearing {
   pass: boolean;
   /** Short phrase for the plan callout. Empty when the end passes. */
   note: string;
+  /** Free tip of a cantilever pointing out of the building: passes with nothing under it. */
+  projection?: boolean;
 }
 
 export interface BeamBearing {
@@ -140,6 +142,13 @@ export function checkBearing(
         soffitLevel,
       ),
     ];
+    // A cantilever's free tip pointing out of the building is a projection, not a missing support.
+    ends.forEach((e, i) => {
+      const other = ends[1 - i]!;
+      if (e.supports.length || !other.supports.length) return;
+      if (rayHitsFraming(model, bands, band.beam.id, e.at, { x: -e.inward.x, y: -e.inward.y })) return;
+      Object.assign(e, { pass: true, gaps: [], note: '', projection: true });
+    });
 
     return {
       beamId: band.beam.id,
@@ -219,6 +228,43 @@ function supportsAt(model: PlanModel, bands: Band[], selfId: string, at: Pt): Su
   }
 
   return out;
+}
+
+/** Does the ray from `from` along unit `dir` meet any column or other beam in plan? */
+function rayHitsFraming(model: PlanModel, bands: Band[], selfId: string, from: Pt, dir: Pt): boolean {
+  // Slab test in the rectangle's own frame: centre c, unit axis u, half sizes hu (along u) and hv.
+  const hits = (c: Pt, u: Pt, hu: number, hv: number) => {
+    const o = sub(from, c);
+    let lo = 0,
+      hi = Infinity;
+    for (const [p, d, h] of [
+      [dot(o, u), dot(dir, u), hu],
+      [cross(u, o), cross(u, dir), hv],
+    ] as const) {
+      if (Math.abs(d) < EPS) {
+        if (Math.abs(p) > h + EPS) return false;
+        continue;
+      }
+      const t1 = (-h - p) / d,
+        t2 = (h - p) / d;
+      lo = Math.max(lo, Math.min(t1, t2));
+      hi = Math.min(hi, Math.max(t1, t2));
+    }
+    return lo <= hi;
+  };
+  for (const column of model.columns) {
+    const type = model.columnTypes.find((t) => t.id === column.typeId);
+    const centre = type && gridPoint(model.grid, column.gx, column.gy);
+    if (!type || !centre) continue;
+    const { w, d } = columnSize(type, column);
+    if (hits(centre, { x: 1, y: 0 }, w / 2, d / 2)) return true;
+  }
+  return bands.some((b) => {
+    if (b.beam.id === selfId) return false;
+    const along = sub(b.ends.end, b.ends.start);
+    const mid = { x: (b.ends.start.x + b.ends.end.x) / 2, y: (b.ends.start.y + b.ends.end.y) / 2 };
+    return hits(mid, normalize(along), len(along) / 2, b.width / 2);
+  });
 }
 
 /** Is `at` inside this beam's rectangle in plan — along it and across its breadth? */
