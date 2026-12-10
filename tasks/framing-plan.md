@@ -148,8 +148,8 @@ EMC already has FPG's rebar engine (`beam/engine/rebar.ts`, `detailing.ts`, `cha
 
 ### Checkpoint C (complete)
 - [x] All tests pass, and `npm --prefix web run build` is clean.
-- [ ] On one real model, EMC's PDF and Excel agree with FPG's.
-- [ ] You sign off.
+- [x] On one real model, EMC's PDF and Excel agree with FPG's. (2026-12-10, SASCI Sulthan Bathery GF vs FPG v4: schedules identical; the one differing beam, B454/B66, came from EMC's older ETABS fetch)
+- [x] You sign off.
 
 ## Risks
 | Risk | Impact | Mitigation |
