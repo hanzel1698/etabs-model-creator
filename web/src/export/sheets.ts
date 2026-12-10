@@ -142,7 +142,7 @@ function underlayPrims(u: UnderlayIn, segs: [Pt, Pt][], reg: Region | null, box:
 }
 
 // ---------- element primitives ----------
-function gridPrims(m: Model): Prim[] {
+export function gridPrims(m: Model): Prim[] {
   const out: Prim[] = [];
   for (const g of m.grids) {
     const a = { x: g.x1, y: g.y1 },
@@ -157,14 +157,14 @@ function gridPrims(m: Model): Prim[] {
 }
 
 /** Text along a beam, readable left-to-right or bottom-to-top, just off its line. */
-function beamText(b: Beam, s: string, color: string): Prim {
+export function beamText(b: Beam, s: string, color: string): Prim {
   let ang = (Math.atan2(b.y2 - b.y1, b.x2 - b.x1) * 180) / Math.PI;
   if (ang > 90.01) ang -= 180;
   if (ang <= -89.99) ang += 180;
   const r = (ang * Math.PI) / 180;
   return { t: 'text', p: { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 }, s, size: 2.8, color, rot: ang, bold: true, off: { x: -Math.sin(r) * 1.9, y: Math.cos(r) * 1.9 }, beam: { a: { x: b.x1, y: b.y1 }, b: { x: b.x2, y: b.y2 } } };
 }
-const beamLine = (b: Beam, color: string, w: number): Prim => ({ t: 'line', a: { x: b.x1, y: b.y1 }, b: { x: b.x2, y: b.y2 }, color, w });
+export const beamLine = (b: Beam, color: string, w: number): Prim => ({ t: 'line', a: { x: b.x1, y: b.y1 }, b: { x: b.x2, y: b.y2 }, color, w });
 
 // shortcut: centroid (vertex average when it falls outside an L/U-shaped slab); a pole-of-inaccessibility search would place labels better
 function labelPoint(pts: Pt[]): Pt {
@@ -182,7 +182,7 @@ function labelPoint(pts: Pt[]): Pt {
   return pointInPoly(g, pts) ? g : { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
 }
 
-function colPoly(m: Model, c: Column, fill: string): Prim {
+export function colPoly(m: Model, c: Column, fill: string): Prim {
   const sec = m.frameSections.find((s) => s.name === c.section);
   const pts =
     sec?.shape === 'Circle'
@@ -213,7 +213,7 @@ export function hatch(pts: Pt[], step: number, color: string): Prim[] {
   return out;
 }
 
-function boxOf(prims: Prim[]): Box {
+export function boxOf(prims: Prim[]): Box {
   const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const add = (p: Pt) => ((b.minX = Math.min(b.minX, p.x)), (b.minY = Math.min(b.minY, p.y)), (b.maxX = Math.max(b.maxX, p.x)), (b.maxY = Math.max(b.maxY, p.y)));
   for (const p of prims) p.t === 'line' ? (add(p.a), add(p.b)) : p.t === 'poly' ? p.pts.forEach(add) : p.t === 'bubble' && add(p.p);

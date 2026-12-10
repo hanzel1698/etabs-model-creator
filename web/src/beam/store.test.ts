@@ -36,14 +36,14 @@ describe('beam design mode', () => {
     s().setModel(model());
     s().commit((m) => ({ ...m, beams: [] })); // building edit, before the mode
     s().enterBeamDesign();
-    s().setBeamDesign((b) => ({ ...b, lowered: ['b1'] }));
+    s().setBeamDesign((b) => ({ ...b, overrides: { b1: { TopRebar_mid: '3#20' } } }));
     s().undo(); // takes back the beam design edit
-    expect(s().model.beamDesign?.lowered ?? []).toEqual([]);
+    expect(s().model.beamDesign?.overrides ?? {}).toEqual({});
     s().undo(); // would bring the beam back: refused
     expect(s().model.beams).toEqual([]);
     expect(s().toast).toMatch(/read-only in beam design/);
     s().redo();
-    expect(s().model.beamDesign?.lowered).toEqual(['b1']);
+    expect(s().model.beamDesign?.overrides).toEqual({ b1: { TopRebar_mid: '3#20' } });
     s().exitBeamDesign();
     s().undo();
     s().undo(); // outside the mode the building edit undoes as before
@@ -70,11 +70,11 @@ describe('beam design mode', () => {
 
   it('overrides survive save → load', () => {
     useApp.getState().setModel(model());
-    useApp.getState().setBeamDesign((b) => ({ ...b, overrides: { b1: { Stirrup_i: '#8@100 2L' } }, lowered: ['b1'] }));
+    useApp.getState().setBeamDesign((b) => ({ ...b, overrides: { b1: { Stirrup_i: '#8@100 2L' } } }));
     // persist.ts writes JSON.stringify(model) and loads it with setModel({ ...emptyModel(), ...json })
     const saved = JSON.parse(JSON.stringify(useApp.getState().model));
     useApp.getState().setModel({ ...emptyModel(), ...saved });
-    expect(useApp.getState().model.beamDesign).toMatchObject({ overrides: { b1: { Stirrup_i: '#8@100 2L' } }, lowered: ['b1'] });
+    expect(useApp.getState().model.beamDesign).toMatchObject({ overrides: { b1: { Stirrup_i: '#8@100 2L' } } });
   });
 
   it('is stale after a beam moves', () => {

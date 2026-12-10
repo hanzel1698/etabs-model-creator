@@ -61,6 +61,8 @@ let fileName = 'model.emc.json';
 let folder: FileSystemDirectoryHandle | null = null;
 const remember = () => idbSet(SAVE_KEY, { target, fileName, folder }).catch(() => {});
 export const forgetSaveTarget = () => ((target = null), (fileName = 'model.emc.json'), remember());
+/** The open project's file name without .emc.json, for naming exports. */
+export const projectName = () => fileName.replace(/(\.emc)?\.json$/i, '');
 export const workingFolderName = () => folder?.name;
 
 type Picker = { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle>; showDirectoryPicker?: (o: object) => Promise<FileSystemDirectoryHandle> };

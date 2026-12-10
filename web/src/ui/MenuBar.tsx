@@ -302,7 +302,15 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
       label: 'ETABS',
       items: [
         { label: 'ETABS link…', title: 'Connect to ETABS, push the model or import from it', run: () => openDialog({ kind: 'etabs' }) },
+      ],
+    },
+    {
+      label: 'Beam Design',
+      items: [
         { label: 'Beam design', checked: beamDesign, disabled: inStair, title: 'Design beam rebar from the ETABS concrete design (Framing Plan Generator rules); the building is read-only meanwhile', run: () => (beamDesign ? st().exitBeamDesign() : st().enterBeamDesign()) },
+        'sep',
+        { label: 'Custom beams…', disabled: inStair, title: 'Name beam designs yourself; assign them to beams in Beam design', run: () => openDialog({ kind: 'customBeams' }) },
+        { label: 'Generate Framing Plan & Beam Schedule…', disabled: inStair, title: 'Beam schedule of the stories you pick; framing plan PDF and schedule Excel', run: () => openDialog({ kind: 'framingPlan' }) },
       ],
     },
   ];

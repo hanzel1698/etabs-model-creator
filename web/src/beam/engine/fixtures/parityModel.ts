@@ -24,10 +24,9 @@ export function modelOf(c: ParityCase): Model {
   mod.beamDesign.settings.enforce20d = c.settings.enforce_20d_rule;
   mod.beamDesign.settings.minDiffLongitudinal = c.settings.min_diff_longitudinal;
   mod.beamDesign.settings.minDiffStirrups = c.settings.min_diff_stirrups;
-  mod.beamDesign.lowered = c.settings.excluded.map((n) => `e${n}`);
   for (const f of c.frames) {
     if (f.Type === 'Beam') {
-      mod.beams.push({ id: `e${f.Name}`, name: f.Label, story: 'L1', x1: mm(f.Xi), y1: mm(f.Yi), x2: mm(f.Xj), y2: mm(f.Yj), section: section(f.Name) });
+      mod.beams.push({ id: `e${f.Name}`, name: f.Label, story: 'L1', x1: mm(f.Xi), y1: mm(f.Yi), x2: mm(f.Xj), y2: mm(f.Yj), section: section(f.Name), ...(c.settings.excluded.includes(f.Name) ? { sink: 100 } : {}) });
       const r = c.results_in[f.Name];
       mod.beamDesign.demand[`e${f.Name}`] = Object.fromEntries(DEMAND_KEYS.map((k) => [k, r[k]])) as unknown as Demand;
     } else {

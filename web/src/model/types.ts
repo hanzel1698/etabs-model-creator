@@ -55,7 +55,7 @@ export interface Beam {
   y2: number;
   section: string;
   loads?: FrameLoad[];
-  /** bathroom section check only (never pushed to ETABS): top sunk this many mm below the story level; absent = flush, negative = upstand */
+  /** top sunk this many mm below the story level (never pushed to ETABS); absent = flush, negative = upstand. Beam design treats sink > 0 as cast lower. */
   sink?: number;
 }
 
@@ -297,26 +297,36 @@ export interface BeamDesignSettings {
   minDiffStirrups: number;
   /** bar combinations taken out of the catalogue, per face */
   excludedCombs: Record<string, { top?: boolean; bottom?: boolean }>;
+  /** Generate Framing Plan dialog (FPG user_prefix, merge_thr_bot, merge_thr_stirrup); absent = FPG defaults */
+  notationPrefix?: string;
+  mergeThrBot?: number;
+  mergeThrStirrup?: number;
+  /** stories to generate; absent = all */
+  framingStories?: string[];
 }
 
 export const DEFAULT_BEAM_DESIGN_SETTINGS: BeamDesignSettings = {
   enforce20d: true, minDiffLongitudinal: 0, minDiffStirrups: 0, excludedCombs: {},
 };
 
+export type CustomBeamDef = { width: number | null; depth: number | null } & Record<RebarField, string>;
+
 export interface BeamDesign {
   settings: BeamDesignSettings;
   /** by beam id */
   demand: Record<string, Demand>;
   overrides: Record<string, Partial<Record<RebarField, string>>>;
-  /** beams cast lower than their neighbours (FPG excluded_lower_depth_beams) */
-  lowered: string[];
+  /** custom notations by name (FPG custom_beam_definitions); section null until first assigned */
+  customDefs?: Record<string, CustomBeamDef>;
+  /** beam id → custom notation name (FPG custom_beam_notations) */
+  customAssign?: Record<string, string>;
   fetchedAt?: string;
   geomHash?: string;
   warnings?: string[];
 }
 
 export const emptyBeamDesign = (): BeamDesign => ({
-  settings: { ...DEFAULT_BEAM_DESIGN_SETTINGS, excludedCombs: {} }, demand: {}, overrides: {}, lowered: [],
+  settings: { ...DEFAULT_BEAM_DESIGN_SETTINGS, excludedCombs: {} }, demand: {}, overrides: {},
 });
 
 export interface Model {
