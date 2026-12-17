@@ -4,6 +4,35 @@ import { cleanText, lineDy, parseDxf } from './dxf';
 const dxf = (...ents: (string | number)[][]) =>
   ['0', 'SECTION', '2', 'ENTITIES', ...ents.flatMap((e) => e.map(String)), '0', 'ENDSEC', '0', 'EOF'].join('\n');
 
+describe('DXF wall layers', () => {
+  it('collects S-WALL segments, including those inside blocks', () => {
+    const text = [
+      ...['0', 'SECTION', '2', 'BLOCKS', '0', 'BLOCK', '8', '0', '2', 'WB', '70', '0', '10', '0', '20', '0', '30', '0', '3', 'WB'],
+      ...['0', 'LINE', '8', 'S-WALL-100-TOILET', '10', '0', '20', '0', '30', '0', '11', '0', '21', '1500', '31', '0'],
+      ...['0', 'ENDBLK', '8', '0', '0', 'ENDSEC'],
+      ...['0', 'SECTION', '2', 'ENTITIES'],
+      ...['0', 'LINE', '8', 'S-WALL-200-FULL', '10', '0', '20', '0', '30', '0', '11', '6000', '21', '0', '31', '0'],
+      ...['0', 'LWPOLYLINE', '8', 'S-WALL-200-H2400', '90', '3', '70', '0', '10', '0', '20', '5000', '10', '3000', '20', '5000', '10', '3000', '20', '8000'],
+      ...['0', 'INSERT', '8', '0', '2', 'WB', '10', '10000', '20', '0', '30', '0'],
+      ...['0', 'LINE', '8', 'A-WALL', '10', '0', '20', '100', '30', '0', '11', '6000', '21', '100', '31', '0'],
+      ...['0', 'ENDSEC', '0', 'EOF'],
+    ].join('\r\n');
+    const d = parseDxf(text, 1);
+    expect(d.walls.map((w) => w.layer).sort()).toEqual(['S-WALL-100-TOILET', 'S-WALL-200-FULL', 'S-WALL-200-H2400', 'S-WALL-200-H2400']);
+    const blk = d.walls.find((w) => w.layer === 'S-WALL-100-TOILET')!;
+    expect(blk.a).toEqual({ x: 10000, y: 0 });
+    expect(blk.b).toEqual({ x: 10000, y: 1500 });
+    expect(d.layers.map((l) => l.name)).toContain('A-WALL');
+  });
+});
+
+it('keeps the straight segments of a wall polyline with an arc and counts the arc', () => {
+  const text = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LWPOLYLINE', '8', 'S-WALL-200-FULL', '90', '3', '70', '0', '10', '0', '20', '0', '10', '3000', '20', '0', '42', '0.5', '10', '5000', '20', '2000', '0', 'ENDSEC', '0', 'EOF'].join('\r\n');
+  const d = parseDxf(text, 1);
+  expect(d.walls).toEqual([{ layer: 'S-WALL-200-FULL', a: { x: 0, y: 0 }, b: { x: 3000, y: 0 } }]);
+  expect(d.wallArcs).toBe(1);
+});
+
 describe('DXF text placement', () => {
   it('strips MTEXT codes and keeps paragraph breaks', () => {
     expect(cleanText('\\pxqc;{\\fArial|b0|i0|c0|p0;BAR ASSOCIATION}\\PHALL\\P\\H1.2x;797x750')).toBe('BAR ASSOCIATION\nHALL\n797x750');

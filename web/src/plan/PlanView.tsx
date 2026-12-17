@@ -10,7 +10,7 @@ import { setDuct, useBath } from '../bath/sections';
 import { underSunk, zoneActions, zonesOn } from '../bath/zones';
 import { flightGrips, landingRect, landingSides, rectPts } from '../stair/stair';
 import { viewport } from './viewport';
-import { UnderlayLayer, StairBoxLayer, BathZoneLayer, GridLayer, GridDimLayer, SlabLayer, BeamLayer, ColumnLayer, LabelLayer, IdLayer, LoadLayer, ColorLegend, CheckedLayer } from './layers';
+import { UnderlayLayer, StairBoxLayer, BathZoneLayer, GridLayer, GridDimLayer, SlabLayer, BeamLayer, ColumnLayer, LabelLayer, IdLayer, LoadLayer, ColorLegend, CheckedLayer, WallLayer } from './layers';
 import { activePattern, useViewPatterns } from '../ui/LoadDialogs';
 import { onMove, onClick, onInput, setOffsetInput, onCancel, finishPolygon, isPolyTool, picking, finishFramePick, hitTest, boxSelect, fillIntersections, doSnap, gripAt, gripMove, gripDrop, gripCancel, midPicking, startMidPick, spanGrips, type Grip } from './tools';
 import { columnOutline } from './snap';
@@ -142,6 +142,7 @@ export function PlanView() {
   }, [model.stories, story]);
 
   // column wall (dist) loads act along the height: left out of plan colouring and its legend
+  const walls = useMemo(() => (model.walls ?? []).filter((w) => w.story === story), [model, story]);
   const cols = useMemo(() => model.columns.filter((c) => columnOn(model, c, story)).map((c) => (c.loads?.some((l) => l.kind === 'dist') ? { ...c, loads: c.loads.filter((l) => l.kind !== 'dist') } : c)), [model, story]);
   // red only on the floor the column stops at, not on the lower stories a joined column passes through
   const ends = useMemo(() => { const t = terminatingColumns(full); return new Set(cols.filter((c) => c.story === story && t.has(c.id)).map((c) => c.id)); }, [full, cols, story]);
@@ -344,6 +345,7 @@ export function PlanView() {
           {show.underlay && <UnderlayLayer story={story} viewRot={viewRot} />}
           <g transform={setupRef ? `translate(${setupRef.x} ${setupRef.y})` : undefined}>
             {show.slabs && <SlabLayer slabs={slabs} sel={sel} colorBy={colorBy} patterns={viewPats} short={short} />}
+            <WallLayer walls={walls} />
             <StairBoxLayer stairs={stairBoxes} viewRot={viewRot} size={bubble} />
             {show.grids && <GridLayer grids={model.grids} sel={sel} viewRot={viewRot} showLabels={show.gridLabels} bubble={bubble} />}
             {show.gridDims && <GridDimLayer grids={model.grids} viewRot={viewRot} bubble={bubble} />}

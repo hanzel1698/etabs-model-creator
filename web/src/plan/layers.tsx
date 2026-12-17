@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo } from 'react';
 import { useApp, sectionColor, colorKey, bySinkLevel, type ColorBy } from '../model/store';
 import { MIN_SINK, ZONE_COLOR, ZONE_KINDS, labelAt, zoneName, type Zone } from '../bath/zones';
-import { columnOn, levelTag, type BathZone, type Beam, type Column, type FrameLoad, type FrameSection, type Grid, type Model, type Slab, type StairRegion } from '../model/types';
+import { columnOn, levelTag, type BathZone, type Beam, type Column, type FrameLoad, type FrameSection, type Grid, type Model, type Slab, type StairRegion, type Wall } from '../model/types';
 import { angleDeg, fmt, polyArea } from '../model/geom';
 import { gridDimensions } from '../model/ops';
 import { describeJointLoad, shortFrameLoad } from '../model/loads';
 import { columnOutline } from './snap';
+import { needsReview } from '../walls/readWalls';
 import { readableAngle, textTransform } from './viewport';
 import { useUnderlay, sheetFor, ensurePageRendered } from '../underlay/store';
 
@@ -222,7 +223,7 @@ export const SlabLayer = memo(function SlabLayer({ slabs, sel, ghost, colorBy, p
 });
 
 /** Plan outline of a beam `w` mm wide about its line. */
-function beamBand(b: Beam, w: number): string {
+function beamBand(b: { x1: number; y1: number; x2: number; y2: number }, w: number): string {
   const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) || 1,
     nx = (-(b.y2 - b.y1) / L) * (w / 2),
     ny = ((b.x2 - b.x1) / L) * (w / 2);
@@ -261,6 +262,24 @@ export const BeamLayer = memo(function BeamLayer({ beams, secs, sel, ghost, colo
           style={NS}
         />
       ))}
+    </g>
+  );
+});
+
+/** Walls read from the drawing: hatched bands at their thickness; amber where the cleanup moved them far or left them as drawn. */
+export const WallLayer = memo(function WallLayer({ walls }: { walls: Wall[] }) {
+  if (!walls.length) return null;
+  return (
+    <g className="walls">
+      <defs>
+        <pattern id="wallHatch" patternUnits="userSpaceOnUse" width={60} height={60} patternTransform="rotate(45)">
+          <line x1={0} y1={0} x2={0} y2={60} stroke="var(--wall)" strokeWidth={10} />
+        </pattern>
+      </defs>
+      {walls.map((w) => {
+        const review = needsReview(w);
+        return <polygon key={w.id} className={review ? 'wall review' : 'wall'} points={beamBand(w, w.t)} fill="url(#wallHatch)" stroke={review ? 'var(--warn)' : 'var(--wall)'} strokeWidth={review ? 2 : 1} style={NS} />;
+      })}
     </g>
   );
 });

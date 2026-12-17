@@ -271,6 +271,7 @@ const DIALOG_NAMES: Record<Dialog['kind'], string> = {
   stories: 'Stories',
   refPlanes: 'Reference planes',
   underlay: 'Underlay',
+  readWalls: 'Read walls',
   etabs: 'ETABS',
   rotate: 'Rotate',
   loadPatterns: 'Load patterns',
