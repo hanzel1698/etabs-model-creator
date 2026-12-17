@@ -1,5 +1,5 @@
 import { LEVEL_TOL, columnOn, levelZ, storyElevations, type Beam, type FrameLoad, type Model, type Pt, type Wall } from '../model/types';
-import { addBeams, addSlab, innerPoint, planarFaces, simplify, splitSlabsByBeams } from '../model/ops';
+import { addBeams, addSlab, innerPoint, planarFaces, simplify, slabsUnderBeams, splitSlabsByBeams } from '../model/ops';
 import { distToSeg, pointInPoly, polyArea } from '../model/geom';
 import { columnLines } from './readWalls';
 import { autoSizeBeams } from '../model/autoBeam';
@@ -251,8 +251,9 @@ export function frameFromWalls(m: Model, o: FrameOpts): { model: Model; report: 
   };
   for (const story of o.stories) {
     const colIds = added((x) => addBeams(x, columnBeamSegs(x, story), [story], o.beamSection, 0));
+    const colSet = new Set(colIds);
     const span = (b: Beam) => Math.hypot(b.x2 - b.x1, b.y2 - b.y1) > o.spanLimit;
-    report.longColumnBeams.push(...m.beams.filter((b) => colIds.includes(b.id) && span(b)).map((b) => b.id));
+    report.longColumnBeams.push(...m.beams.filter((b) => colSet.has(b.id) && span(b)).map((b) => b.id));
     const wb = wallBeamSegs(m, story);
     for (const at of wb.freeEnds) if (!report.freeEnds.some((f) => f.story === story && same(f.at, at))) report.freeEnds.push({ story, at });
     const wallIds = added((x) => addBeams(x, wb.segs, [story], o.beamSection, 0));
@@ -260,8 +261,9 @@ export function frameFromWalls(m: Model, o: FrameOpts): { model: Model; report: 
     report.perStory.push(row);
     if (!o.slabStories.includes(story)) continue;
     if (colIds.length + wallIds.length) {
-      // split on level beams only: reference-plane beams are ignored
-      const sp = splitSlabsByBeams({ ...m, beams: m.beams.filter(level) }, m.slabs.filter((s) => s.story === story && level(s)).map((s) => s.id));
+      // only the story's level slabs the new beams cross; cut by every level beam (reference-plane beams are ignored)
+      const crossed = new Set(slabsUnderBeams(m, [...colIds, ...wallIds]));
+      const sp = splitSlabsByBeams({ ...m, beams: m.beams.filter(level) }, m.slabs.filter((s) => crossed.has(s.id) && s.story === story && level(s)).map((s) => s.id));
       m = { ...m, slabs: sp.model.slabs };
       row.slabsSplit = sp.split;
     }

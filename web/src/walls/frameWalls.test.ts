@@ -126,6 +126,12 @@ describe('halveLongPanels', () => {
     expect(r.beams.length).toBe(1);
     expect(r.model.slabs.length).toBe(2);
   });
+  it('a trapezoid over the limit is listed, not split', () => {
+    const m = withSlab(8000, 4000, [P(0, 0), P(8000, 0), P(7000, 4000), P(0, 4000)]);
+    const r = halveLongPanels(m, 'Story1', 6000, 'B300x450');
+    expect(r.beams).toEqual([]);
+    expect(r.notSplit).toEqual([m.slabs[0].id]);
+  });
   it('5000x4000 slab is left alone', () => {
     const r = halveLongPanels(withSlab(5000, 4000), 'Story1', 6000, 'B300x450');
     expect(r.beams).toEqual([]);
@@ -275,6 +281,15 @@ describe('frameFromWalls', () => {
     expect(report.perStory.find((s) => s.story === 'Story2')!.slabsSplit).toBe(1);
   });
 
+  it('a slab left whole over an existing beam is not split by a new beam in another bay', () => {
+    let m = building();
+    m = addBeams(m, [...columnBeamSegs(m, 'Story2'), [P(9000, 0), P(9000, 5000)]], ['Story2'], 'B300x450', 0);
+    m = addSlab(m, [P(6000, 0), P(12000, 0), P(12000, 5000), P(6000, 5000)], 'Story2', 'S150');
+    const id = m.slabs[0].id;
+    const { model, report } = run(m);
+    expect(model.slabs.some((s) => s.id === id)).toBe(true);
+    expect(report.perStory.find((s) => s.story === 'Story2')!.wallBeams).toBe(1);
+  });
   it('free ends are listed once per point', () => {
     const m = { ...twoStories(), walls: [wall(0, 0, 2000, 0), wall(2000, 0, 4000, 0)] };
     const { report } = run(m, { stories: ['Story1'], slabStories: [] });
