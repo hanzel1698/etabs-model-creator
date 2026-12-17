@@ -35,14 +35,14 @@ export function parseWallLayer(name: string): { t: number; height: WallHeight } 
 }
 
 /** A column line: constant coordinate `c` across it, spanning lo..hi along it. */
-interface Line {
+export interface Line {
   c: number;
   lo: number;
   hi: number;
 }
 
 /** Lines through 2+ columns whose `across` coordinates agree within CLUSTER. */
-function columnLines(vals: { c: number; s: number }[]): Line[] {
+export function columnLines(vals: { c: number; s: number }[]): Line[] {
   const v = [...vals].sort((p, q) => p.c - q.c);
   const out: Line[] = [];
   for (let i = 0; i < v.length; ) {
