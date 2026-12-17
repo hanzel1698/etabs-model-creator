@@ -2,6 +2,9 @@
 
 export type Pt = { x: number; y: number };
 
+/** Wall height kind from its S-WALL layer: up to the beams, a toilet partition, or a custom height in mm. */
+export type WallHeight = 'full' | 'toilet' | number;
+
 export interface Story {
   name: string;
   height: number; // height of this story (from the story below up to this one)
