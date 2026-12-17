@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { columnBeamSegs, wallBeamSegs } from './frameWalls';
-import { addBeams, addColumns } from '../model/ops';
+import { columnBeamSegs, halveLongPanels, slabsInBays, wallBeamSegs } from './frameWalls';
+import { addBeams, addColumns, addSlab } from '../model/ops';
+import { polyArea } from '../model/geom';
 import { emptyModel, type Model, type Pt, type Wall } from '../model/types';
 
 const P = (x: number, y: number): Pt => ({ x, y });
@@ -78,5 +79,53 @@ describe('wallBeamSegs', () => {
   });
   it('unplaced walls get no beam', () => {
     expect(wallBeamSegs(withWalls(framed(base), wall(3000, 1000, 3000, 4000, { unplaced: true })), 'Story1').segs).toEqual([]);
+  });
+});
+
+const rect = (w: number, h: number): Pt[] => [P(0, 0), P(w, 0), P(w, h), P(0, h)];
+const beamsOf = (m: Model, w: number, h: number) =>
+  addBeams(emptyModel(), [[P(0, 0), P(w, 0)], [P(w, 0), P(w, h)], [P(w, h), P(0, h)], [P(0, h), P(0, 0)]], ['Story1'], 'B300x450', 0);
+const withSlab = (w: number, h: number, pts: Pt[] = rect(w, h)) => addSlab(beamsOf(emptyModel(), w, h), pts, 'Story1', 'S150');
+
+describe('slabsInBays', () => {
+  it('one bay of four beams gets one slab', () => {
+    const r = slabsInBays(beamsOf(emptyModel(), 6000, 5000), 'Story1', 'S150');
+    expect(r.added.length).toBe(1);
+    expect(Math.abs(polyArea(r.model.slabs[0].pts))).toBeCloseTo(30e6);
+  });
+  it('a bay that already has a slab is skipped', () => {
+    expect(slabsInBays(withSlab(6000, 5000), 'Story1', 'S150').added).toEqual([]);
+  });
+  it('a bay inside a stair region is skipped', () => {
+    const m = { ...beamsOf(emptyModel(), 6000, 5000), stairs: [{ id: 's', name: 'STAIR-01', x1: 6100, y1: 5100, x2: -100, y2: -100, flights: [], landings: [] }] } as unknown as Model;
+    expect(slabsInBays(m, 'Story1', 'S150').added).toEqual([]);
+  });
+});
+
+describe('halveLongPanels', () => {
+  it('8000x4000 slab with limit 6000 is halved', () => {
+    const r = halveLongPanels(withSlab(8000, 4000), 'Story1', 6000, 'B300x450');
+    expect(r.beams.length).toBe(1);
+    const b = r.model.beams.find((x) => x.id === r.beams[0])!;
+    expect([b.x1, b.y1, b.x2, b.y2].join()).toBe([4000, 0, 4000, 4000].join());
+    expect(r.model.slabs.map((s) => Math.abs(polyArea(s.pts)))).toEqual([16e6, 16e6]);
+    expect(r.notSplit).toEqual([]);
+  });
+  it('5000x4000 slab is left alone', () => {
+    const r = halveLongPanels(withSlab(5000, 4000), 'Story1', 6000, 'B300x450');
+    expect(r.beams).toEqual([]);
+    expect(r.notSplit).toEqual([]);
+  });
+  it('14000x4000 slab is halved once and listed', () => {
+    const r = halveLongPanels(withSlab(14000, 4000), 'Story1', 6000, 'B300x450');
+    expect(r.beams.length).toBe(1);
+    expect(r.notSplit.length).toBe(2);
+  });
+  it('an L-shaped slab over the limit is listed, not split', () => {
+    const L = [P(0, 0), P(8000, 0), P(8000, 2000), P(2000, 2000), P(2000, 4000), P(0, 4000)];
+    const m = withSlab(8000, 4000, L);
+    const r = halveLongPanels(m, 'Story1', 6000, 'B300x450');
+    expect(r.beams).toEqual([]);
+    expect(r.notSplit).toEqual([m.slabs[0].id]);
   });
 });

@@ -1,4 +1,6 @@
 import { columnOn, type Model, type Pt } from '../model/types';
+import { addBeams, addSlab, innerPoint, planarFaces, simplify, splitSlabsByBeams } from '../model/ops';
+import { pointInPoly, polyArea } from '../model/geom';
 import { columnLines } from './readWalls';
 
 export const FRAME_DEFAULTS = { spanLimit: 6000, gamma: 21, beamDepth: 450 };
@@ -72,4 +74,54 @@ export function wallBeamSegs(m: Model, story: string): { segs: [Pt, Pt][]; freeE
     }
   }
   return { segs, freeEnds };
+}
+
+const level = (x: { dz?: number }) => (x.dz ?? 0) === 0;
+
+/** A slab in each closed bay of the story's beams, except bays that already have a slab or lie in a stair region. */
+export function slabsInBays(m: Model, story: string, section: string): { model: Model; added: string[] } {
+  const segs = m.beams.filter((b) => b.story === story && level(b)).map((b): [Pt, Pt] => [{ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }]);
+  const slabs = m.slabs.filter((s) => s.story === story && level(s));
+  let out = m;
+  for (const face of planarFaces(segs, true)) {
+    const p = innerPoint(face);
+    const inStair = m.stairs.some((r) => p.x >= Math.min(r.x1, r.x2) && p.x <= Math.max(r.x1, r.x2) && p.y >= Math.min(r.y1, r.y2) && p.y <= Math.max(r.y1, r.y2));
+    if (inStair || slabs.some((s) => pointInPoly(p, s.pts))) continue;
+    out = addSlab(out, simplify(face), story, section);
+  }
+  return { model: out, added: out.slabs.slice(m.slabs.length).map((s) => s.id) };
+}
+
+/** Beam across the middle of each rectangular story slab whose long side exceeds `limit`; other long slabs go in `notSplit`. */
+export function halveLongPanels(m: Model, story: string, limit: number, beamSection: string): { model: Model; beams: string[]; notSplit: string[] } {
+  const notSplit: string[] = [];
+  const beams: string[] = [];
+  let out = m;
+  const long = (pts: Pt[]) => {
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) > limit;
+  };
+  for (const sl of m.slabs.filter((s) => s.story === story && level(s) && long(s.pts))) {
+    const pts = simplify(sl.pts);
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const rectangle = pts.length === 4 && Math.abs(polyArea(pts)) - (x1 - x0) * (y1 - y0) > -1 && pts.every((p) => (p.x === x0 || p.x === x1) && (p.y === y0 || p.y === y1));
+    if (!rectangle) {
+      notSplit.push(sl.id);
+      continue;
+    }
+    const seg: [Pt, Pt] = x1 - x0 >= y1 - y0 ? [{ x: (x0 + x1) / 2, y: y0 }, { x: (x0 + x1) / 2, y: y1 }] : [{ x: x0, y: (y0 + y1) / 2 }, { x: x1, y: (y0 + y1) / 2 }];
+    const before = new Set(out.slabs.map((s) => s.id));
+    const prevBeams = new Set(out.beams.map((b) => b.id));
+    const nb = addBeams(out, [seg], [story], beamSection, 0);
+    const split = splitSlabsByBeams(nb, [sl.id]);
+    if (!split.split) {
+      notSplit.push(sl.id);
+      continue;
+    }
+    out = split.model;
+    beams.push(...nb.beams.filter((b) => !prevBeams.has(b.id)).map((b) => b.id));
+    notSplit.push(...out.slabs.filter((s) => !before.has(s.id) && long(s.pts)).map((s) => s.id));
+  }
+  return { model: out, beams, notSplit };
 }

@@ -449,7 +449,7 @@ export function patchIds(m: Model, ids: string[], patch: { section?: string; sto
  * Bounded faces (CCW) of the planar graph the segments form, split at every crossing and where one
  * segment ends on a parallel one. With `prune`, dangling edges (beams that stop short) are dropped first.
  */
-function planarFaces(segs: [Pt, Pt][], prune = false): Pt[][] {
+export function planarFaces(segs: [Pt, Pt][], prune = false): Pt[][] {
   // split segments at intersections
   const cuts: number[][] = segs.map(() => [0, 1]);
   const along = (q: Pt, [a, b]: [Pt, Pt]) => {
@@ -564,7 +564,7 @@ export function findBay(segs: [Pt, Pt][], p: Pt): Pt[] | null {
 }
 
 /** A point just inside a CCW face: a little to the left of the middle of its longest edge. */
-function innerPoint(pts: Pt[]): Pt {
+export function innerPoint(pts: Pt[]): Pt {
   let i0 = 0,
     L = 0;
   pts.forEach((a, i) => {
@@ -831,7 +831,7 @@ export function slabsUnderBeams(m: Model, beamIds: string[]): string[] {
 }
 
 /** Drop collinear vertices. */
-function simplify(pts: Pt[]): Pt[] {
+export function simplify(pts: Pt[]): Pt[] {
   const out: Pt[] = [];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[(i - 1 + pts.length) % pts.length],
