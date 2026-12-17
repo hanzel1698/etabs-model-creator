@@ -23,8 +23,9 @@ import {
   type AssignMode,
 } from '../model/loads';
 import { LEVEL_TOL, levelZ, storyElevations, type Beam, type FrameLoad, type LoadDir, type LoadPattern, type Model, type Pt, type Slab, type Vec6 } from '../model/types';
-import { dist, distToSeg, fmt, polyArea } from '../model/geom';
+import { dist, fmt, polyArea } from '../model/geom';
 import { HDPE_TANKS, hdpeTankLoad, rccTankLoad, type TankPartitions, type TankRoof } from '../model/waterTank';
+import { beamAboveZ } from '../walls/frameWalls';
 import { recentValues, rememberValues } from './recentValues';
 import { Is875Table } from './Is875';
 
@@ -201,21 +202,6 @@ const FRAME_DIRS: LoadDir[] = ['Gravity', 'X', 'Y', 'Z', '1', '2', '3', 'PX', 'P
 // wall load calculator inputs, kept between openings of the dialog (mm, kN/m³)
 const WALL_PRESETS = [200, 100];
 const wallCalc = { t: 200, beamDepth: 450, gamma: 21 };
-
-/** Elevation of the lowest other beam above `b` (higher than z0) that runs along b's line over b's midpoint, or null. */
-export function beamAboveZ(m: Model, el: ReturnType<typeof storyElevations>, b: Beam, z0: number): number | null {
-  const mid = { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 };
-  const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) || 1;
-  let best: number | null = null;
-  for (const o of m.beams) {
-    const z = o.id === b.id ? null : levelZ(el, o);
-    if (z === null || z <= z0 + LEVEL_TOL || (best !== null && z >= best)) continue;
-    const Lo = Math.hypot(o.x2 - o.x1, o.y2 - o.y1) || 1;
-    const sin = Math.abs((b.x2 - b.x1) * (o.y2 - o.y1) - (b.y2 - b.y1) * (o.x2 - o.x1)) / (L * Lo);
-    if (sin < 0.01 && distToSeg(mid, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }) <= 10) best = z;
-  }
-  return best;
-}
 
 /** Line load of a wall on the beams: thickness × height × unit weight. The height runs from the beams'
  *  level up to the next story level, or a reference plane below it, less a beam depth (above the top story,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnBeamSegs, halveLongPanels, slabsInBays, wallBeamSegs } from './frameWalls';
+import { columnBeamSegs, envelope, halveLongPanels, slabsInBays, wallBeamSegs, wallHeight, wallLoads } from './frameWalls';
 import { addBeams, addColumns, addSlab } from '../model/ops';
 import { polyArea } from '../model/geom';
 import { emptyModel, type Model, type Pt, type Wall } from '../model/types';
@@ -127,5 +127,67 @@ describe('halveLongPanels', () => {
     const r = halveLongPanels(m, 'Story1', 6000, 'B300x450');
     expect(r.beams).toEqual([]);
     expect(r.notSplit).toEqual([m.slabs[0].id]);
+  });
+});
+
+describe('envelope', () => {
+  it('keeps the larger load over the overlap', () => {
+    expect(envelope([{ d1: 0, d2: 4000, v: 5 }, { d1: 2000, d2: 6000, v: 3 }])).toEqual([{ d1: 0, d2: 4000, v: 5 }, { d1: 4000, d2: 6000, v: 3 }]);
+  });
+});
+
+const twoStories = (): Model => {
+  const m = emptyModel();
+  return { ...m, stories: [{ ...m.stories[0], name: 'Story1', height: 3000 }, { ...m.stories[0], name: 'Story2', height: 3000 }], loadPatterns: [...m.loadPatterns, { name: 'WALL LOAD', type: 'SuperDead', selfWeight: 0 }] };
+};
+const sec = (m: Model, t2: number, t3: number): Model => ({ ...m, frameSections: [...m.frameSections, { name: `B${t2}x${t3}`, shape: 'Rectangle', t2, t3, material: '4000Psi', fromEtabs: false }] });
+
+describe('wallHeight', () => {
+  it('full subtracts the beam above\'s depth', () => {
+    const m = addBeams(sec(twoStories(), 300, 500), [[P(0, 0), P(6000, 0)]], ['Story2'], 'B300x500', 0);
+    expect(wallHeight(m, wall(1000, 0, 4000, 0), 2100)).toBe(2500);
+  });
+  it('full with no beam above uses 450', () => {
+    expect(wallHeight(twoStories(), wall(1000, 0, 4000, 0), 2100)).toBe(2550);
+  });
+  it('full on the top story uses the story height less 450', () => {
+    expect(wallHeight(twoStories(), wall(1000, 0, 4000, 0, { story: 'Story2' }), 2100)).toBe(2550);
+  });
+  it('toilet and custom heights', () => {
+    expect(wallHeight(twoStories(), wall(0, 0, 1000, 0, { height: 'toilet' }), 2100)).toBe(2100);
+    expect(wallHeight(twoStories(), wall(0, 0, 1000, 0, { height: 2400 }), 2100)).toBe(2400);
+  });
+});
+
+describe('wallLoads', () => {
+  const beamsOf = (m: Model) => m.beams.filter((b) => b.story === 'Story1');
+  it('a 200 full wall on a 6 m beam gives 10.5 kN/m over its own length only', () => {
+    let m = addBeams(sec(twoStories(), 300, 500), [[P(0, 0), P(6000, 0)]], ['Story2'], 'B300x500', 0);
+    m = withWalls(addBeams(m, [[P(0, 0), P(6000, 0)]], ['Story1'], 'B300x450', 0), wall(1000, 0, 4000, 0));
+    const r = wallLoads(m, 'Story1', 21, 2100);
+    const l = beamsOf(r.model)[0].loads!;
+    expect(l.length).toBe(1);
+    expect(l[0]).toMatchObject({ pattern: 'WALL LOAD', kind: 'dist', force: 'F', dir: 'Gravity', rel: false, d1: 1000, d2: 4000, v1: 10.5, v2: 10.5, src: 'wall' });
+    expect(r.loaded).toBe(1);
+  });
+  it('a wall across a column loads both beams', () => {
+    const m = withWalls(addBeams(twoStories(), [[P(0, 0), P(6000, 0)], [P(6000, 0), P(12000, 0)]], ['Story1'], 'B300x450', 0), wall(0, 0, 12000, 0));
+    const bs = beamsOf(wallLoads(m, 'Story1', 21, 2100).model);
+    expect(bs.map((b) => [b.loads![0].d1, b.loads![0].d2])).toEqual([[0, 6000], [0, 6000]]);
+  });
+  it('re-running replaces, hand loads stay and are listed', () => {
+    let m = withWalls(addBeams(twoStories(), [[P(0, 0), P(6000, 0)]], ['Story1'], 'B300x450', 0), wall(0, 0, 6000, 0));
+    const hand = { pattern: 'WALL LOAD', kind: 'dist' as const, force: 'F' as const, dir: 'Gravity' as const, rel: false, d1: 0, d2: 6000, v1: 1, v2: 1 };
+    m = { ...m, beams: m.beams.map((b) => ({ ...b, loads: [hand] })) };
+    const r = wallLoads(wallLoads(m, 'Story1', 21, 2100).model, 'Story1', 21, 2100);
+    const b = beamsOf(r.model)[0];
+    expect(b.loads!.filter((l) => l.src === 'wall').length).toBe(1);
+    expect(b.loads!.filter((l) => !l.src).length).toBe(1);
+    expect(r.handLoaded).toEqual([b.id]);
+  });
+  it('overlapping 200 full and 100 toilet walls are not added together', () => {
+    const m = withWalls(addBeams(twoStories(), [[P(0, 0), P(6000, 0)]], ['Story1'], 'B300x450', 0), wall(0, 0, 4000, 0), wall(2000, 0, 6000, 0, { t: 100, height: 'toilet' }));
+    const l = beamsOf(wallLoads(m, 'Story1', 21, 2100).model)[0].loads!;
+    expect(l.map((x) => [x.d1, x.d2, x.v1])).toEqual([[0, 4000, 10.71], [4000, 6000, 4.41]]);
   });
 });

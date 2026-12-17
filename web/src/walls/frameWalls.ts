@@ -1,6 +1,6 @@
-import { columnOn, type Model, type Pt } from '../model/types';
+import { LEVEL_TOL, columnOn, levelZ, storyElevations, type Beam, type FrameLoad, type Model, type Pt, type Wall } from '../model/types';
 import { addBeams, addSlab, innerPoint, planarFaces, simplify, splitSlabsByBeams } from '../model/ops';
-import { pointInPoly, polyArea } from '../model/geom';
+import { distToSeg, pointInPoly, polyArea } from '../model/geom';
 import { columnLines } from './readWalls';
 
 export const FRAME_DEFAULTS = { spanLimit: 6000, gamma: 21, beamDepth: 450 };
@@ -124,4 +124,97 @@ export function halveLongPanels(m: Model, story: string, limit: number, beamSect
     notSplit.push(...out.slabs.filter((s) => !before.has(s.id) && long(s.pts)).map((s) => s.id));
   }
   return { model: out, beams, notSplit };
+}
+
+/** The lowest other beam above `b` (higher than z0) that runs along b's line over b's midpoint, or null. */
+function beamAbove(m: Model, el: ReturnType<typeof storyElevations>, b: Beam, z0: number): Beam | null {
+  const mid = { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 };
+  const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1) || 1;
+  let best: Beam | null = null;
+  let bestZ: number | null = null;
+  for (const o of m.beams) {
+    const z = o.id === b.id ? null : levelZ(el, o);
+    if (z === null || z <= z0 + LEVEL_TOL || (bestZ !== null && z >= bestZ)) continue;
+    const Lo = Math.hypot(o.x2 - o.x1, o.y2 - o.y1) || 1;
+    const sin = Math.abs((b.x2 - b.x1) * (o.y2 - o.y1) - (b.y2 - b.y1) * (o.x2 - o.x1)) / (L * Lo);
+    if (sin < 0.01 && distToSeg(mid, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }) <= 10) {
+      best = o;
+      bestZ = z;
+    }
+  }
+  return best;
+}
+
+/** Elevation of the lowest other beam above `b` (higher than z0) that runs along b's line over b's midpoint, or null. */
+export function beamAboveZ(m: Model, el: ReturnType<typeof storyElevations>, b: Beam, z0: number): number | null {
+  const o = beamAbove(m, el, b, z0);
+  return o ? levelZ(el, o) : null;
+}
+
+/** Wall height, mm: toilet or custom as set; full runs up to the soffit of the beam above, else to the next level less a beam depth. */
+export function wallHeight(m: Model, w: Wall, toiletH: number): number {
+  if (w.height === 'toilet') return toiletH;
+  if (typeof w.height === 'number') return w.height;
+  const el = storyElevations(m);
+  const z0 = el[w.story].top;
+  const tmp: Beam = { id: '_wall', story: w.story, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, section: '' };
+  const above = beamAbove(m, el, tmp, z0);
+  if (above) return levelZ(el, above)! - (m.frameSections.find((s) => s.name === above.section)?.t3 ?? 0) - z0;
+  const next = m.stories.find((s) => el[s.name].top > z0 + LEVEL_TOL);
+  return (next ? el[next.name].top - z0 : m.stories.find((s) => s.name === w.story)?.height ?? 3000) - FRAME_DEFAULTS.beamDepth;
+}
+
+type Part = { d1: number; d2: number; v: number };
+
+/** The maximum load over each stretch of overlapping parts; equal neighbours merged, zero stretches dropped. */
+export function envelope(parts: Part[]): Part[] {
+  const xs = [...new Set(parts.flatMap((p) => [p.d1, p.d2]))].sort((a, b) => a - b);
+  const out: Part[] = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const mid = (xs[i] + xs[i + 1]) / 2;
+    const v = Math.max(0, ...parts.filter((p) => p.d1 <= mid && mid <= p.d2).map((p) => p.v));
+    if (v <= 0) continue;
+    const last = out[out.length - 1];
+    if (last && last.v === v && last.d2 === xs[i]) last.d2 = xs[i + 1];
+    else out.push({ d1: xs[i], d2: xs[i + 1], v });
+  }
+  return out;
+}
+
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Replaces the story's generated wall loads with a line load per wall stretch on each collinear beam. */
+export function wallLoads(m: Model, story: string, gamma: number, toiletH: number): { model: Model; loaded: number; handLoaded: string[] } {
+  const mine = (b: Beam) => b.story === story && !b.dz;
+  const beams = m.beams.map((b) => (mine(b) && b.loads ? { ...b, loads: b.loads.filter((l) => l.src !== 'wall') } : b));
+  const parts = new Map<string, Part[]>();
+  let loaded = 0;
+  for (const w of (m.walls ?? []).filter((w) => w.story === story && !w.unplaced)) {
+    const h = wallHeight(m, w, toiletH);
+    if (h <= 0) continue;
+    const v = r3(((w.t / 1000) * (h / 1000)) * gamma);
+    let hit = false;
+    for (const b of beams.filter(mine)) {
+      const L = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+      if (L <= TOL) continue;
+      const ux = (b.x2 - b.x1) / L, uy = (b.y2 - b.y1) / L;
+      const at = (x: number, y: number) => ({ t: (x - b.x1) * ux + (y - b.y1) * uy, off: Math.abs((x - b.x1) * uy - (y - b.y1) * ux) });
+      const p = at(w.x1, w.y1), q = at(w.x2, w.y2);
+      if (p.off > TOL || q.off > TOL) continue;
+      const d1 = Math.max(0, Math.min(p.t, q.t)), d2 = Math.min(L, Math.max(p.t, q.t));
+      if (d2 - d1 <= TOL) continue;
+      parts.set(b.id, [...(parts.get(b.id) ?? []), { d1, d2, v }]);
+      hit = true;
+    }
+    if (hit) loaded++;
+  }
+  const handLoaded: string[] = [];
+  const out = beams.map((b) => {
+    const env = envelope(parts.get(b.id) ?? []);
+    if (!env.length) return b;
+    if (b.loads?.some((l) => !l.src && l.pattern === WALL_PATTERN)) handLoaded.push(b.id);
+    const add: FrameLoad[] = env.map((e) => ({ pattern: WALL_PATTERN, kind: 'dist', force: 'F', dir: 'Gravity', rel: false, d1: r3(e.d1), d2: r3(e.d2), v1: e.v, v2: e.v, src: 'wall' }));
+    return { ...b, loads: [...(b.loads ?? []), ...add] };
+  });
+  return { model: { ...m, beams: out }, loaded, handLoaded };
 }
