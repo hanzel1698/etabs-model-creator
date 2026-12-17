@@ -213,6 +213,7 @@ export function MainMenu({ onNew, onOpen, onUnderlay, onLinkedUnderlay }: { onNe
         { label: 'Load underlay…', run: onUnderlay, title: 'Load a DXF (all stories in model space) or a PDF (one page per story)' },
         { label: 'Load linked DWG/DXF…', run: onLinkedUnderlay, title: 'Pick the drawing through the bridge; its path is saved in the project and the drawing is re-read (DWG converted) whenever the project is opened' },
         { label: 'Underlay setup…', run: () => openDialog({ kind: 'underlay' }) },
+        { label: 'Read walls…', run: () => openDialog({ kind: 'readWalls' }), title: "Read wall centrelines from the drawing's S-WALL-<thickness>-<FULL|TOILET|H<height>> layers onto each story" },
         'sep',
         ...(['pdf', 'png'] as const).map((f) => ({ label: `Export current view (${f.toUpperCase()})`, title: 'What the view area shows now, on white paper' + (f === 'pdf' ? ' (A3 page)' : ''), run: () => exportView(panel === 'plan' || panel === 'section' ? `${panel} ${active}` : panel, f).catch((e) => st().setToast(e.message)) })),
         { label: 'Export plan sheets (PDF)…', title: 'Framing, column layout, line-load and shell-load plans of every story region on A2 sheets', run: () => openDialog({ kind: 'planSheets' }) },

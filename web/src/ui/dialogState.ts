@@ -12,6 +12,7 @@ export type Dialog =
   | { kind: 'stories' }
   | { kind: 'refPlanes' }
   | { kind: 'underlay' }
+  | { kind: 'readWalls' }
   | { kind: 'etabs' }
   | { kind: 'planSheets' }
   | { kind: 'customBeams' }
