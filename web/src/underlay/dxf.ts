@@ -30,6 +30,8 @@ export interface DxfData {
   layers: DxfLayer[];
   texts: DxfText[];
   segs: [Pt, Pt][]; // for snapping/measuring
+  /** straight segments on S-WALL-* layers (wall centrelines), in scaled drawing coordinates */
+  walls: { layer: string; a: Pt; b: Pt }[];
   points: Pt[]; // endpoints, centres
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
   /** extents ignoring the outer 1% of vertices (stray objects far from the drawing) - used for fitting */
@@ -105,6 +107,7 @@ export function parseDxf(text: string, scale: number): DxfData {
   const byLayer = new Map<string, string[]>();
   const texts: DxfText[] = [];
   const segs: [Pt, Pt][] = [];
+  const walls: DxfData['walls'] = [];
   const points: Pt[] = [];
   let minX = Infinity,
     minY = Infinity,
@@ -120,6 +123,7 @@ export function parseDxf(text: string, scale: number): DxfData {
     for (let i = 1; i < w.length; i++) {
       d += `L${w[i].x.toFixed(1)} ${w[i].y.toFixed(1)}`;
       segs.push([w[i - 1], w[i]]);
+      if (snapVerts && /^S-WALL-/i.test(layer)) walls.push({ layer, a: w[i - 1], b: w[i] });
     }
     for (const p of w) {
       if (p.x < minX) minX = p.x;
@@ -223,7 +227,7 @@ export function parseDxf(text: string, scale: number): DxfData {
 
   const layers: DxfLayer[] = [...byLayer.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, ds]) => ({ name, d: ds.join(''), visible: true }));
   if (!isFinite(minX)) (minX = 0), (minY = 0), (maxX = 1000), (maxY = 1000);
-  return { layers, texts, segs, points, bbox: { minX, minY, maxX, maxY }, fitBox: robustBox(points) ?? { minX, minY, maxX, maxY }, insUnits };
+  return { layers, texts, segs, walls, points, bbox: { minX, minY, maxX, maxY }, fitBox: robustBox(points) ?? { minX, minY, maxX, maxY }, insUnits };
 }
 
 /** MTEXT/TEXT string with formatting codes stripped; \P paragraph breaks become \n. */
