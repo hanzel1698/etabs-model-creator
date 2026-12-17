@@ -361,6 +361,29 @@ export interface Model {
   bathZones?: BathZone[];
   /** ids of columns, beams and slabs ticked off in Checking mode (drawing check tracker; app-only, not pushed to ETABS) */
   checked?: string[];
+  /** walls read from the AR drawing's S-WALL-* layers, per story (app-only, not pushed to ETABS) */
+  walls?: Wall[];
+  /** height of a toilet partition wall, mm (default WALL_DEFAULTS.toiletH) */
+  wallToiletH?: number;
+}
+
+/** A wall centreline on a story, fitted to the column lines (see walls/readWalls.ts). */
+export interface Wall {
+  id: string;
+  story: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** thickness, mm */
+  t: number;
+  height: WallHeight;
+  /** the drawing layer it came from */
+  layer: string;
+  /** how far the cleanup moved it from the drawn line, mm; absent below 1 mm */
+  moved?: number;
+  /** not drawn square, so left where it was drawn */
+  unplaced?: true;
 }
 
 export type ElementKind = 'column' | 'beam' | 'slab' | 'grid';

@@ -1,4 +1,6 @@
-import type { Grid, Pt, WallHeight } from '../model/types';
+import { columnOn, uid, type Grid, type Model, type Pt, type Wall, type WallHeight } from '../model/types';
+import type { DxfData } from '../underlay/dxf';
+import type { Region } from '../underlay/store';
 
 export type { WallHeight };
 
@@ -161,4 +163,44 @@ export function cleanWalls(walls: RawWall[], cols: Pt[], grids: Grid[], o: Clean
   }
 
   return ws.map(({ a, b, t, height, layer, moved, dir }) => ({ a, b, t, height, layer, moved, unplaced: !dir }));
+}
+
+/**
+ * Walls for every story from the drawing's S-WALL segments: each story takes the segments whose midpoint lies in
+ * its own region (not the "underlay below" one), shifted to model coordinates and fitted to that story's columns.
+ */
+export function wallsFromDrawing(m: Model, segs: DxfData['walls'], regions: Region[], o: CleanOpts): { walls: Wall[]; badLayers: string[]; outside: number; noRegion: string[] } {
+  const badLayers = [...new Set(segs.filter((s) => !parseWallLayer(s.layer)).map((s) => s.layer))];
+  const good = segs.filter((s) => parseWallLayer(s.layer));
+  const mid = (s: (typeof segs)[number]) => ({ x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 });
+  const inside = (r: Region, p: Pt) => p.x >= r.rect.minX && p.x <= r.rect.maxX && p.y >= r.rect.minY && p.y <= r.rect.maxY;
+  const outside = good.filter((s) => !regions.some((r) => inside(r, mid(s)))).length;
+  const walls: Wall[] = [];
+  const noRegion: string[] = [];
+  for (const st of m.stories) {
+    const r = regions.find((x) => x.stories.includes(st.name));
+    if (!r) {
+      noRegion.push(st.name);
+      continue;
+    }
+    const raw: RawWall[] = good
+      .filter((s) => inside(r, mid(s)))
+      .map((s) => ({ a: { x: s.a.x - r.ref.x, y: s.a.y - r.ref.y }, b: { x: s.b.x - r.ref.x, y: s.b.y - r.ref.y }, layer: s.layer, ...parseWallLayer(s.layer)! }));
+    const cols = m.columns.filter((c) => columnOn(m, c, st.name)).map((c) => ({ x: c.x, y: c.y }));
+    for (const w of cleanWalls(raw, cols, m.grids, o))
+      walls.push({
+        id: uid(),
+        story: st.name,
+        x1: w.a.x,
+        y1: w.a.y,
+        x2: w.b.x,
+        y2: w.b.y,
+        t: w.t,
+        height: w.height,
+        layer: w.layer,
+        ...(w.moved >= 1 && { moved: Math.round(w.moved) }),
+        ...(w.unplaced && { unplaced: true as const }),
+      });
+  }
+  return { walls, badLayers, outside, noRegion };
 }
