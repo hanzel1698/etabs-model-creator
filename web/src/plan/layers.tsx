@@ -6,7 +6,7 @@ import { angleDeg, fmt, polyArea } from '../model/geom';
 import { gridDimensions } from '../model/ops';
 import { describeJointLoad, shortFrameLoad } from '../model/loads';
 import { columnOutline } from './snap';
-import { WALL_DEFAULTS } from '../walls/readWalls';
+import { needsReview } from '../walls/readWalls';
 import { readableAngle, textTransform } from './viewport';
 import { useUnderlay, sheetFor, ensurePageRendered } from '../underlay/store';
 
@@ -277,7 +277,7 @@ export const WallLayer = memo(function WallLayer({ walls }: { walls: Wall[] }) {
         </pattern>
       </defs>
       {walls.map((w) => {
-        const review = (w.moved ?? 0) > WALL_DEFAULTS.reviewMm || !!w.unplaced;
+        const review = needsReview(w);
         return <polygon key={w.id} className={review ? 'wall review' : 'wall'} points={beamBand(w, w.t)} fill="url(#wallHatch)" stroke={review ? 'var(--warn)' : 'var(--wall)'} strokeWidth={review ? 2 : 1} style={NS} />;
       })}
     </g>

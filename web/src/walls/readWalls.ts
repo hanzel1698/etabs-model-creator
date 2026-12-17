@@ -21,6 +21,9 @@ export interface CleanOpts {
 
 export const WALL_DEFAULTS = { tol: 300, angTol: 5, reviewMm: 50, toiletH: 2100 };
 
+/** A wall the engineer should look at: moved far from where it was drawn, not square, or doubled by another layer's wall. */
+export const needsReview = (w: Wall) => (w.moved ?? 0) > WALL_DEFAULTS.reviewMm || !!w.unplaced || !!w.overlap;
+
 const MIN_LEN = 50; // shorter segments are drafting debris
 const CLUSTER = 50; // columns this close across a line stand on the same line
 
@@ -70,7 +73,7 @@ const pt = (al: number, ac: number, d: 'H' | 'V'): Pt => (d === 'H' ? { x: al, y
  * (or are straightened in place), ends reach nearby columns and perpendicular walls, and overlapping pieces merge.
  * Walls more than angTol off square are left as drawn and flagged unplaced.
  */
-export function cleanWalls(walls: RawWall[], cols: Pt[], grids: Grid[], o: CleanOpts): (RawWall & { moved: number; unplaced: boolean })[] {
+export function cleanWalls(walls: RawWall[], cols: Pt[], grids: Grid[], o: CleanOpts): (RawWall & { moved: number; unplaced: boolean; overlap: boolean })[] {
   // shortcut: skewed ('G') grids and columns are ignored, so walls on them are only straightened; add general-angle lines when a project needs them
   const near = (g: Grid, d: 'X' | 'Y') => cols.some((c) => Math.abs((d === 'X' ? c.x : c.y) - (d === 'X' ? g.x1 : g.y1)) <= CLUSTER);
   const lines = {
@@ -108,36 +111,35 @@ export function cleanWalls(walls: RawWall[], cols: Pt[], grids: Grid[], o: Clean
     w.b = pt(along(w.b, d), c, d);
   }
 
-  // 2. ends: to a column within tol, else onto a perpendicular wall's line within tol
+  // 2. ends: to a column within tol or onto a perpendicular wall's line within tol, whichever is the shorter shift
+  //    along the wall (so a T-junction holds even with a column standing near it); ties go to the column
   for (const w of ws) {
     if (!w.dir) continue;
     const d = w.dir,
       pd: 'H' | 'V' = d === 'H' ? 'V' : 'H';
     for (const k of ['a', 'b'] as const) {
-      const p = w[k];
-      let col: Pt | null = null,
+      const p = w[k],
+        al = along(p, d),
+        ac = across(p, d);
+      let to: number | null = null,
+        shift = Infinity,
         cd = o.tol;
       for (const c of cols) {
         const dist = Math.hypot(c.x - p.x, c.y - p.y);
-        if (dist <= cd) (cd = dist), (col = c);
+        if (dist <= cd) (cd = dist), (to = along(c, d)), (shift = Math.abs(along(c, d) - al));
       }
-      if (col) {
-        w[k] = pt(along(col, d), across(p, d), d);
-        continue;
-      }
-      let to: number | null = null,
-        td = o.tol;
       for (const q of ws) {
         if (q === w || q.dir !== pd) continue;
         const qc = across(q.a, pd), // the perpendicular wall's line, as a coordinate along w
           lo = Math.min(along(q.a, pd), along(q.b, pd)),
-          hi = Math.max(along(q.a, pd), along(q.b, pd)),
-          ac = across(p, d);
-        if (ac >= lo - o.tol && ac <= hi + o.tol && Math.abs(qc - along(p, d)) <= td) (td = Math.abs(qc - along(p, d))), (to = qc);
+          hi = Math.max(along(q.a, pd), along(q.b, pd));
+        if (ac >= lo - o.tol && ac <= hi + o.tol && Math.abs(qc - al) <= o.tol && Math.abs(qc - al) < shift) (shift = Math.abs(qc - al)), (to = qc);
       }
-      if (to !== null) w[k] = pt(to, across(p, d), d);
+      if (to !== null) w[k] = pt(to, ac, d);
     }
   }
+  // a stub that snapping squeezed to (almost) nothing, e.g. a nib beside a column
+  for (let i = ws.length - 1; i >= 0; i--) if (Math.hypot(ws[i].b.x - ws[i].a.x, ws[i].b.y - ws[i].a.y) < MIN_LEN) ws.splice(i, 1);
   for (const w of ws) w.moved = Math.max(Math.hypot(w.a.x - w.a0.x, w.a.y - w.a0.y), Math.hypot(w.b.x - w.b0.x, w.b.y - w.b0.y));
 
   // 3. merge collinear overlapping or touching pieces of the same layer
@@ -162,7 +164,21 @@ export function cleanWalls(walls: RawWall[], cols: Pt[], grids: Grid[], o: Clean
       }
   }
 
-  return ws.map(({ a, b, t, height, layer, moved, dir }) => ({ a, b, t, height, layer, moved, unplaced: !dir }));
+  // 4. walls of different layers on the same stretch of line: both get flagged, or their loads would add up twice
+  const overlap = ws.map(() => false);
+  for (let i = 0; i < ws.length; i++)
+    for (let j = i + 1; j < ws.length; j++) {
+      const p = ws[i],
+        q = ws[j];
+      if (!p.dir || p.dir !== q.dir || p.layer === q.layer) continue;
+      const d = p.dir;
+      if (Math.abs(across(p.a, d) - across(q.a, d)) > 1) continue;
+      const [p0, p1] = [along(p.a, d), along(p.b, d)].sort((x, y) => x - y),
+        [q0, q1] = [along(q.a, d), along(q.b, d)].sort((x, y) => x - y);
+      if (Math.min(p1, q1) - Math.max(p0, q0) > 1) overlap[i] = overlap[j] = true;
+    }
+
+  return ws.map(({ a, b, t, height, layer, moved, dir }, i) => ({ a, b, t, height, layer, moved, unplaced: !dir, overlap: overlap[i] }));
 }
 
 /**
@@ -200,6 +216,7 @@ export function wallsFromDrawing(m: Model, segs: DxfData['walls'], regions: Regi
         layer: w.layer,
         ...(w.moved >= 1 && { moved: Math.round(w.moved) }),
         ...(w.unplaced && { unplaced: true as const }),
+        ...(w.overlap && { overlap: true as const }),
       });
   }
   return { walls, badLayers, outside, noRegion };

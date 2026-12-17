@@ -26,6 +26,13 @@ describe('DXF wall layers', () => {
   });
 });
 
+it('keeps the straight segments of a wall polyline with an arc and counts the arc', () => {
+  const text = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LWPOLYLINE', '8', 'S-WALL-200-FULL', '90', '3', '70', '0', '10', '0', '20', '0', '10', '3000', '20', '0', '42', '0.5', '10', '5000', '20', '2000', '0', 'ENDSEC', '0', 'EOF'].join('\r\n');
+  const d = parseDxf(text, 1);
+  expect(d.walls).toEqual([{ layer: 'S-WALL-200-FULL', a: { x: 0, y: 0 }, b: { x: 3000, y: 0 } }]);
+  expect(d.wallArcs).toBe(1);
+});
+
 describe('DXF text placement', () => {
   it('strips MTEXT codes and keeps paragraph breaks', () => {
     expect(cleanText('\\pxqc;{\\fArial|b0|i0|c0|p0;BAR ASSOCIATION}\\PHALL\\P\\H1.2x;797x750')).toBe('BAR ASSOCIATION\nHALL\n797x750');

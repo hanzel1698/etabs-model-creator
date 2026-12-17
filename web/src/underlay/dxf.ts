@@ -32,6 +32,8 @@ export interface DxfData {
   segs: [Pt, Pt][]; // for snapping/measuring
   /** straight segments on S-WALL-* layers (wall centrelines), in scaled drawing coordinates */
   walls: { layer: string; a: Pt; b: Pt }[];
+  /** arc segments on S-WALL-* layers, which are not read as walls */
+  wallArcs: number;
   points: Pt[]; // endpoints, centres
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
   /** extents ignoring the outer 1% of vertices (stray objects far from the drawing) - used for fitting */
@@ -108,6 +110,7 @@ export function parseDxf(text: string, scale: number): DxfData {
   const texts: DxfText[] = [];
   const segs: [Pt, Pt][] = [];
   const walls: DxfData['walls'] = [];
+  let wallArcs = 0;
   const points: Pt[] = [];
   let minX = Infinity,
     minY = Infinity,
@@ -156,6 +159,17 @@ export function parseDxf(text: string, scale: number): DxfData {
           case 'POLYLINE': {
             const closed = !!e.shape || !!e.closed;
             const hasBulge = e.vertices?.some((v: any) => v.bulge);
+            if (hasBulge && /^S-WALL-/i.test(layer)) {
+              // straight pieces of a wall polyline are walls; its arcs are only counted
+              const vs = e.vertices,
+                n = vs.length;
+              for (let i = 0; i < (closed ? n : n - 1); i++) {
+                const a = vs[i],
+                  b = vs[(i + 1) % n];
+                if (Math.abs(a.bulge || 0) > 1e-9) wallArcs++;
+                else walls.push({ layer, a: ap(m, a.x, a.y), b: ap(m, b.x, b.y) });
+              }
+            }
             if (hasBulge) emitPoly(layer, m, bulgePts(e.vertices, closed), false, false);
             else emitPoly(layer, m, e.vertices, closed);
             break;
@@ -227,7 +241,7 @@ export function parseDxf(text: string, scale: number): DxfData {
 
   const layers: DxfLayer[] = [...byLayer.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, ds]) => ({ name, d: ds.join(''), visible: true }));
   if (!isFinite(minX)) (minX = 0), (minY = 0), (maxX = 1000), (maxY = 1000);
-  return { layers, texts, segs, walls, points, bbox: { minX, minY, maxX, maxY }, fitBox: robustBox(points) ?? { minX, minY, maxX, maxY }, insUnits };
+  return { layers, texts, segs, walls, wallArcs, points, bbox: { minX, minY, maxX, maxY }, fitBox: robustBox(points) ?? { minX, minY, maxX, maxY }, insUnits };
 }
 
 /** MTEXT/TEXT string with formatting codes stripped; \P paragraph breaks become \n. */

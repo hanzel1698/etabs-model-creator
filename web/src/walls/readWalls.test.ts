@@ -64,6 +64,20 @@ describe('cleanWalls', () => {
     expect([r[0].a.x, r[0].b.x].sort((p, q) => p - q)).toEqual([0, 6000]);
   });
 
+  it('drops a stub that collapses to under 50 mm after snapping', () => {
+    expect(cleanWalls([w(100, 0, 280, 0)], cols, [], o)).toHaveLength(0);
+  });
+
+  it('keeps a T-junction when a column is near but the wall it meets is closer', () => {
+    const r = cleanWalls([w(1000, 2530, 5000, 2530), w(3000, 4900, 3000, 2530)], [...cols, { x: 3150, y: 2350 }], [], o);
+    expect(r[1].b).toEqual({ x: 3000, y: 2530 });
+  });
+
+  it('flags collinear overlapping walls on different layers', () => {
+    const r = cleanWalls([w(0, 0, 6000, 0), w(0, 0, 6000, 0, 'S-WALL-100-TOILET'), w(0, 5000, 6000, 5000)], cols, [], o);
+    expect(r.map((x) => x.overlap)).toEqual([true, true, false]);
+  });
+
   it('drops segments shorter than 50 mm', () => {
     expect(cleanWalls([w(1000, 2500, 1030, 2500)], cols, [], o)).toHaveLength(0);
   });

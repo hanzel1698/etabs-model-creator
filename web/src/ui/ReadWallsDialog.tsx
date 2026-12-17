@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useApp } from '../model/store';
 import type { Wall } from '../model/types';
 import { useUnderlay } from '../underlay/store';
-import { WALL_DEFAULTS, wallsFromDrawing } from '../walls/readWalls';
+import { WALL_DEFAULTS, needsReview, wallsFromDrawing } from '../walls/readWalls';
 import { viewport } from '../plan/viewport';
 import { Modal } from './Dialogs';
 import { closeDialog } from './dialogState';
 
-type Report = Omit<ReturnType<typeof wallsFromDrawing>, 'walls'> & { counts: [string, number][]; review: Wall[] };
+type Report = Omit<ReturnType<typeof wallsFromDrawing>, 'walls'> & { counts: [string, number][]; review: Wall[]; arcs: number };
 
 /** Fit the plan to a wall on its own story. */
 function goToWall(w: Wall) {
@@ -32,8 +32,8 @@ export function ReadWallsDialog() {
     const r = wallsFromDrawing(app.model, u.dxf!.walls, u.regions, { tol, angTol });
     app.commit((m) => ({ ...m, walls: r.walls })); // replaces every wall read before
     const counts = app.model.stories.filter((s) => !r.noRegion.includes(s.name)).map((s): [string, number] => [s.name, r.walls.filter((w) => w.story === s.name).length]);
-    const review = r.walls.filter((w) => (w.moved ?? 0) > WALL_DEFAULTS.reviewMm || w.unplaced);
-    setReport({ badLayers: r.badLayers, outside: r.outside, noRegion: r.noRegion, counts, review });
+    const review = r.walls.filter(needsReview);
+    setReport({ badLayers: r.badLayers, outside: r.outside, noRegion: r.noRegion, counts, review, arcs: u.dxf!.wallArcs });
   };
 
   return (
@@ -79,6 +79,7 @@ export function ReadWallsDialog() {
           <div>{report.counts.map(([s, n]) => `${s}: ${n}`).join(' · ') || 'none'}</div>
           {report.noRegion.length > 0 && <div className="muted">No region (no walls read): {report.noRegion.join(', ')}</div>}
           {report.outside > 0 && <div className="muted">{report.outside} wall line{report.outside > 1 ? 's' : ''} outside every story region, not read.</div>}
+          {report.arcs > 0 && <div style={{ color: 'var(--danger)' }}>{report.arcs} curved wall segment{report.arcs > 1 ? 's' : ''} not read; draw curved walls as straight pieces.</div>}
           {report.badLayers.length > 0 && <div style={{ color: 'var(--danger)' }}>Layer names not understood, not read: {report.badLayers.join(', ')}</div>}
           <b>To check ({report.review.length})</b>
           {report.review.length === 0 ? (
@@ -91,7 +92,7 @@ export function ReadWallsDialog() {
                   <span>
                     {w.t} mm, {heightText(w.height)}, {(Math.hypot(w.x2 - w.x1, w.y2 - w.y1) / 1000).toFixed(2)} m
                   </span>
-                  <span style={{ color: 'var(--warn)' }}>{w.unplaced ? 'not square, left as drawn' : `moved ${w.moved} mm`}</span>
+                  <span style={{ color: 'var(--warn)' }}>{[w.unplaced ? 'not square, left as drawn' : (w.moved ?? 0) > WALL_DEFAULTS.reviewMm && `moved ${w.moved} mm`, w.overlap && 'overlaps a wall on another layer'].filter(Boolean).join('; ')}</span>
                 </div>
               ))}
             </div>

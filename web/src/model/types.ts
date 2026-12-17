@@ -384,6 +384,8 @@ export interface Wall {
   moved?: number;
   /** not drawn square, so left where it was drawn */
   unplaced?: true;
+  /** shares a stretch of line with a wall of another layer (its load would count twice) */
+  overlap?: true;
 }
 
 export type ElementKind = 'column' | 'beam' | 'slab' | 'grid';
