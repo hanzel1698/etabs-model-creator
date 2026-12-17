@@ -10,7 +10,7 @@ import { closeDialog } from './dialogState';
 type Report = Omit<ReturnType<typeof wallsFromDrawing>, 'walls'> & { counts: [string, number][]; review: Wall[]; arcs: number };
 
 /** Fit the plan to a wall on its own story. */
-function goToWall(w: Wall) {
+export function goToWall(w: Wall) {
   useApp.getState().setActiveStory(w.story);
   const el = document.getElementById('plan-host');
   const pad = 2000;

@@ -120,6 +120,9 @@ function BuildingSide() {
           >
             Beams on grids
           </button>
+          <button title="Column beams, beams under walls, slabs in bays and wall loads on the ticked stories" onClick={() => openDialog({ kind: 'frameWalls' })}>
+            Frame from walls…
+          </button>
           <button
             title={'Re-size the selected beams (or every beam on the ticked stories) with the Auto rules.\n' + AUTO_TIP}
             onClick={() => {

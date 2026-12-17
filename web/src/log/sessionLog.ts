@@ -272,6 +272,7 @@ const DIALOG_NAMES: Record<Dialog['kind'], string> = {
   refPlanes: 'Reference planes',
   underlay: 'Underlay',
   readWalls: 'Read walls',
+  frameWalls: 'Frame from walls',
   etabs: 'ETABS',
   rotate: 'Rotate',
   loadPatterns: 'Load patterns',

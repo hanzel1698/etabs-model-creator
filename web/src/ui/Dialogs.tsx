@@ -5,6 +5,7 @@ import { SelectByDialog } from './SelectByDialog';
 import { PropertiesDialog } from './PropertiesDialog';
 import { PlanSheetsDialog } from './PlanSheetsDialog';
 import { ReadWallsDialog } from './ReadWallsDialog';
+import { FrameWallsDialog } from './FrameWallsDialog';
 import { CustomBeamsDialog } from './CustomBeamsDialog';
 import { FramingPlanDialog } from './FramingPlanDialog';
 import { Is875Dialog } from './Is875';
@@ -67,6 +68,8 @@ export function Dialogs() {
       return <UnderlayDialog />;
     case 'readWalls':
       return <ReadWallsDialog />;
+    case 'frameWalls':
+      return <FrameWallsDialog />;
     case 'etabs':
       return <EtabsDialog />;
     case 'bathSink':
