@@ -2,6 +2,7 @@ import { LEVEL_TOL, columnOn, levelZ, storyElevations, type Beam, type FrameLoad
 import { addBeams, addSlab, innerPoint, planarFaces, simplify, splitSlabsByBeams } from '../model/ops';
 import { distToSeg, pointInPoly, polyArea } from '../model/geom';
 import { columnLines } from './readWalls';
+import { autoSizeBeams } from '../model/autoBeam';
 
 export const FRAME_DEFAULTS = { spanLimit: 6000, gamma: 21, beamDepth: 450 };
 export const WALL_PATTERN = 'WALL LOAD';
@@ -68,6 +69,7 @@ export function wallBeamSegs(m: Model, story: string): { segs: [Pt, Pt][]; freeE
       }
       const cuts = [a, ...colAt.filter((s) => s > a + TOL && s < b - TOL).sort((p, q) => p - q), b];
       for (let i = 0; i + 1 < cuts.length; i++) {
+        if (cuts[i + 1] - cuts[i] <= TOL) continue;
         const p = pt(cuts[i]), q = pt(cuts[i + 1]);
         if (!segs.some(([u, v]) => (same(u, p) && same(v, q)) || (same(u, q) && same(v, p)))) segs.push([p, q]);
       }
@@ -85,7 +87,9 @@ export function slabsInBays(m: Model, story: string, section: string): { model: 
   let out = m;
   for (const face of planarFaces(segs, true)) {
     const p = innerPoint(face);
-    const inStair = m.stairs.some((r) => p.x >= Math.min(r.x1, r.x2) && p.x <= Math.max(r.x1, r.x2) && p.y >= Math.min(r.y1, r.y2) && p.y <= Math.max(r.y1, r.y2));
+    const inStair = m.stairs.some(
+      (r) => (p.x >= Math.min(r.x1, r.x2) && p.x <= Math.max(r.x1, r.x2) && p.y >= Math.min(r.y1, r.y2) && p.y <= Math.max(r.y1, r.y2)) || pointInPoly({ x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, face)
+    );
     if (inStair || slabs.some((s) => pointInPoly(p, s.pts))) continue;
     out = addSlab(out, simplify(face), story, section);
   }
@@ -105,7 +109,9 @@ export function halveLongPanels(m: Model, story: string, limit: number, beamSect
     const pts = simplify(sl.pts);
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const rectangle = pts.length === 4 && Math.abs(polyArea(pts)) - (x1 - x0) * (y1 - y0) > -1 && pts.every((p) => (p.x === x0 || p.x === x1) && (p.y === y0 || p.y === y1));
+    const near = (a: number, b: number) => Math.abs(a - b) <= TOL;
+    // four corners within 1 mm; the area test rules out a bow-tie ordering
+    const rectangle = pts.length === 4 && Math.abs(polyArea(pts)) > 0.9 * (x1 - x0) * (y1 - y0) && pts.every((p) => (near(p.x, x0) || near(p.x, x1)) && (near(p.y, y0) || near(p.y, y1)));
     if (!rectangle) {
       notSplit.push(sl.id);
       continue;
@@ -217,4 +223,65 @@ export function wallLoads(m: Model, story: string, gamma: number, toiletH: numbe
     return { ...b, loads: [...(b.loads ?? []), ...add] };
   });
   return { model: { ...m, beams: out }, loaded, handLoaded };
+}
+
+export type FrameOpts = { stories: string[]; slabStories: string[]; spanLimit: number; gamma: number; toiletH: number; beamSection: string; slabSection: string };
+export type FrameReport = {
+  perStory: { story: string; columnBeams: number; wallBeams: number; slabsAdded: number; slabsSplit: number; halved: number; wallsLoaded: number }[];
+  unplaced: Wall[];
+  freeEnds: { story: string; at: Pt }[];
+  longPanels: { story: string; slabId: string }[];
+  noFit: string[];
+  handLoaded: string[];
+  longColumnBeams: string[];
+};
+
+/** Beams, slabs, beam sizes and wall loads for the ticked stories, with a report. Never deletes beams. */
+export function frameFromWalls(m: Model, o: FrameOpts): { model: Model; report: FrameReport } | { error: string } {
+  if (!m.loadPatterns.some((p) => p.name === WALL_PATTERN)) return { error: 'Define the WALL LOAD pattern in ETABS and read the model again.' };
+  const report: FrameReport = { perStory: [], unplaced: [], freeEnds: [], longPanels: [], noFit: [], handLoaded: [], longColumnBeams: [] };
+  const newIds: string[] = [];
+  /** ids of the beams `step` adds */
+  const added = (step: (x: Model) => Model) => {
+    const had = new Set(m.beams.map((b) => b.id));
+    m = step(m);
+    const ids = m.beams.filter((b) => !had.has(b.id)).map((b) => b.id);
+    newIds.push(...ids);
+    return ids;
+  };
+  for (const story of o.stories) {
+    const colIds = added((x) => addBeams(x, columnBeamSegs(x, story), [story], o.beamSection, 0));
+    const span = (b: Beam) => Math.hypot(b.x2 - b.x1, b.y2 - b.y1) > o.spanLimit;
+    report.longColumnBeams.push(...m.beams.filter((b) => colIds.includes(b.id) && span(b)).map((b) => b.id));
+    const wb = wallBeamSegs(m, story);
+    for (const at of wb.freeEnds) if (!report.freeEnds.some((f) => f.story === story && same(f.at, at))) report.freeEnds.push({ story, at });
+    const wallIds = added((x) => addBeams(x, wb.segs, [story], o.beamSection, 0));
+    const row = { story, columnBeams: colIds.length, wallBeams: wallIds.length, slabsAdded: 0, slabsSplit: 0, halved: 0, wallsLoaded: 0 };
+    report.perStory.push(row);
+    if (!o.slabStories.includes(story)) continue;
+    if (colIds.length + wallIds.length) {
+      // split on level beams only: reference-plane beams are ignored
+      const sp = splitSlabsByBeams({ ...m, beams: m.beams.filter(level) }, m.slabs.filter((s) => s.story === story && level(s)).map((s) => s.id));
+      m = { ...m, slabs: sp.model.slabs };
+      row.slabsSplit = sp.split;
+    }
+    const bays = slabsInBays(m, story, o.slabSection);
+    m = bays.model;
+    row.slabsAdded = bays.added.length;
+    const half = halveLongPanels(m, story, o.spanLimit, o.beamSection);
+    added(() => half.model);
+    row.halved = half.beams.length;
+    report.longPanels.push(...half.notSplit.map((slabId) => ({ story, slabId })));
+  }
+  const sized = autoSizeBeams(m, newIds, o.beamSection);
+  m = sized.model;
+  report.noFit = [...sized.sizes].filter(([, s]) => !s.fits).map(([id]) => id);
+  for (const story of o.stories) {
+    const wl = wallLoads(m, story, o.gamma, o.toiletH);
+    m = wl.model;
+    report.perStory.find((r) => r.story === story)!.wallsLoaded = wl.loaded;
+    for (const id of wl.handLoaded) if (!report.handLoaded.includes(id)) report.handLoaded.push(id);
+  }
+  report.unplaced = (m.walls ?? []).filter((w) => w.unplaced && o.stories.includes(w.story));
+  return { model: m, report };
 }

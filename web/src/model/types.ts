@@ -365,6 +365,8 @@ export interface Model {
   walls?: Wall[];
   /** height of a toilet partition wall, mm (default WALL_DEFAULTS.toiletH) */
   wallToiletH?: number;
+  /** Frame from walls settings: long-panel limit mm, wall unit weight kN/m³, stories unticked for slabs */
+  frameWalls?: { spanLimit: number; gamma: number; noSlab: string[] };
 }
 
 /** A wall centreline on a story, fitted to the column lines (see walls/readWalls.ts). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnBeamSegs, envelope, halveLongPanels, slabsInBays, wallBeamSegs, wallHeight, wallLoads } from './frameWalls';
+import { columnBeamSegs, envelope, frameFromWalls, halveLongPanels, slabsInBays, wallBeamSegs, wallHeight, wallLoads, type FrameOpts } from './frameWalls';
 import { addBeams, addColumns, addSlab } from '../model/ops';
 import { polyArea } from '../model/geom';
 import { emptyModel, type Model, type Pt, type Wall } from '../model/types';
@@ -77,6 +77,12 @@ describe('wallBeamSegs', () => {
     expect(has(r.segs, P(0, 0), P(4000, 0))).toBe(true);
     expect(r.freeEnds.length).toBe(2);
   });
+  it('columns 0.5 mm apart on the wall line give no zero-length beam', () => {
+    const m = grid([P(3000, 2500)]);
+    const r = wallBeamSegs(withWalls({ ...m, columns: [...m.columns, { ...m.columns[0], id: 'c2', y: 2500.5 }] }, wall(3000, 0, 3000, 5000)), 'Story1');
+    expect(r.segs.every(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) > 1)).toBe(true);
+    expect(r.segs.length).toBe(2);
+  });
   it('unplaced walls get no beam', () => {
     expect(wallBeamSegs(withWalls(framed(base), wall(3000, 1000, 3000, 4000, { unplaced: true })), 'Story1').segs).toEqual([]);
   });
@@ -100,6 +106,10 @@ describe('slabsInBays', () => {
     const m = { ...beamsOf(emptyModel(), 6000, 5000), stairs: [{ id: 's', name: 'STAIR-01', x1: 6100, y1: 5100, x2: -100, y2: -100, flights: [], landings: [] }] } as unknown as Model;
     expect(slabsInBays(m, 'Story1', 'S150').added).toEqual([]);
   });
+  it('a stair rect in the middle of the bay leaves it without a slab', () => {
+    const m = { ...beamsOf(emptyModel(), 6000, 5000), stairs: [{ id: 's', name: 'STAIR-01', x1: 2000, y1: 1500, x2: 4000, y2: 3500, flights: [], landings: [] }] } as unknown as Model;
+    expect(slabsInBays(m, 'Story1', 'S150').added).toEqual([]);
+  });
 });
 
 describe('halveLongPanels', () => {
@@ -110,6 +120,11 @@ describe('halveLongPanels', () => {
     expect([b.x1, b.y1, b.x2, b.y2].join()).toBe([4000, 0, 4000, 4000].join());
     expect(r.model.slabs.map((s) => Math.abs(polyArea(s.pts)))).toEqual([16e6, 16e6]);
     expect(r.notSplit).toEqual([]);
+  });
+  it('a rectangle with a vertex 0.3 mm off is still halved', () => {
+    const r = halveLongPanels(withSlab(8000, 4000, [P(0, 0), P(8000, 0.3), P(8000, 4000), P(0, 4000)]), 'Story1', 6000, 'B300x450');
+    expect(r.beams.length).toBe(1);
+    expect(r.model.slabs.length).toBe(2);
   });
   it('5000x4000 slab is left alone', () => {
     const r = halveLongPanels(withSlab(5000, 4000), 'Story1', 6000, 'B300x450');
@@ -189,5 +204,80 @@ describe('wallLoads', () => {
     const m = withWalls(addBeams(twoStories(), [[P(0, 0), P(6000, 0)]], ['Story1'], 'B300x450', 0), wall(0, 0, 4000, 0), wall(2000, 0, 6000, 0, { t: 100, height: 'toilet' }));
     const l = beamsOf(wallLoads(m, 'Story1', 21, 2100).model)[0].loads!;
     expect(l.map((x) => [x.d1, x.d2, x.v1])).toEqual([[0, 4000, 10.71], [4000, 6000, 4.41]]);
+  });
+});
+
+describe('frameFromWalls', () => {
+  const sections = ['B230x400', 'B250x500', 'B300x450', 'B300x600', 'B300x700', 'B300x800'];
+  const listed = (m: Model): Model => ({ ...m, frameSections: [...m.frameSections, ...sections.map((n) => ({ name: n, shape: 'Rectangle' as const, t2: +n.slice(1).split('x')[0], t3: +n.split('x')[1], material: '4000Psi', fromEtabs: false }))] });
+  const building = (pts: Pt[] = base): Model => {
+    const m = addColumns(listed(twoStories()), pts, ['Story1', 'Story2'], 'C400x400', 0);
+    return { ...m, walls: ['Story1', 'Story2'].map((story) => wall(3000, 1000, 3000, 4000, { id: `w${story}`, story })) };
+  };
+  const opts = (o: Partial<FrameOpts> = {}): FrameOpts => ({ stories: ['Story1', 'Story2'], slabStories: ['Story2'], spanLimit: 6000, gamma: 21, toiletH: 2100, beamSection: 'B300x450', slabSection: 'S150', ...o });
+  const run = (m: Model, o?: Partial<FrameOpts>) => {
+    const r = frameFromWalls(m, opts(o));
+    if ('error' in r) throw new Error(r.error);
+    return r;
+  };
+
+  it('missing WALL LOAD returns error and no model', () => {
+    const m = building();
+    const r = frameFromWalls({ ...m, loadPatterns: m.loadPatterns.filter((p) => p.name !== 'WALL LOAD') }, opts());
+    expect(r).toEqual({ error: 'Define the WALL LOAD pattern in ETABS and read the model again.' });
+  });
+
+  it('two-story run frames, slabs, sizes and loads', () => {
+    const m = building();
+    const { model, report } = run(m);
+    const per = Object.fromEntries(report.perStory.map((s) => [s.story, s]));
+    expect(per.Story1).toMatchObject({ columnBeams: 7, wallBeams: 1, slabsAdded: 0, wallsLoaded: 1 });
+    expect(per.Story2.columnBeams).toBe(7);
+    expect(per.Story2.slabsAdded).toBeGreaterThan(0);
+    const names = new Set(model.frameSections.map((s) => s.name));
+    expect(model.beams.every((b) => names.has(b.section))).toBe(true);
+    const above = model.beams.find((b) => b.story === 'Story2' && b.x1 === 3000 && b.x2 === 3000)!;
+    const d = model.frameSections.find((s) => s.name === above.section)!.t3;
+    const under = model.beams.find((b) => b.story === 'Story1' && b.x1 === 3000 && b.x2 === 3000)!;
+    expect(under.loads!.map((l) => [l.d1, l.d2, l.v1])).toEqual([[1000, 4000, Math.round(0.2 * ((3000 - d) / 1000) * 21 * 1000) / 1000]]);
+    expect(d).not.toBe(450);
+  });
+
+  it('running twice changes nothing the second time', () => {
+    const once = run(building()).model;
+    const twice = run(once);
+    expect(twice.model.beams.map((b) => b.id)).toEqual(once.beams.map((b) => b.id));
+    expect(twice.model.slabs.map((s) => s.id)).toEqual(once.slabs.map((s) => s.id));
+    expect(twice.model.beams.map((b) => b.loads ?? [])).toEqual(once.beams.map((b) => b.loads ?? []));
+    expect(twice.report.perStory.every((s) => s.columnBeams + s.wallBeams + s.slabsAdded + s.slabsSplit + s.halved === 0)).toBe(true);
+  });
+
+  it('a deleted open-bay slab is refilled on re-run, but not when the story is unticked for slabs', () => {
+    const once = run(building()).model;
+    const gone = { ...once, slabs: once.slabs.slice(1) };
+    const again = run(gone);
+    expect(again.model.slabs.length).toBe(once.slabs.length);
+    expect(again.report.perStory.find((s) => s.story === 'Story2')!.slabsAdded).toBe(1);
+    const unticked = run(gone, { slabStories: [] });
+    expect(unticked.model.slabs.length).toBe(once.slabs.length - 1);
+  });
+
+  it('long column beam is listed', () => {
+    const m = { ...addColumns(listed(twoStories()), [P(0, 0), P(9000, 0)], ['Story1'], 'C400x400', 0), walls: [] };
+    const { model, report } = run(m, { stories: ['Story1'], slabStories: [] });
+    expect(report.longColumnBeams).toEqual(model.beams.map((b) => b.id));
+  });
+
+  it('an existing slab crossed by a new wall beam is split', () => {
+    let m = building();
+    m = addSlab(m, rect(6000, 5000), 'Story2', 'S150');
+    const { report } = run(m);
+    expect(report.perStory.find((s) => s.story === 'Story2')!.slabsSplit).toBe(1);
+  });
+
+  it('free ends are listed once per point', () => {
+    const m = { ...twoStories(), walls: [wall(0, 0, 2000, 0), wall(2000, 0, 4000, 0)] };
+    const { report } = run(m, { stories: ['Story1'], slabStories: [] });
+    expect(report.freeEnds).toEqual([{ story: 'Story1', at: P(0, 0) }, { story: 'Story1', at: P(2000, 0) }, { story: 'Story1', at: P(4000, 0) }]);
   });
 });
