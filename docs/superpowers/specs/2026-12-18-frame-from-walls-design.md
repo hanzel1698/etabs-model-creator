@@ -28,6 +28,8 @@ Project A put clean, typed walls for each story into `model.walls`. This project
 - Approach A: one command, "Frame from walls…", in Quick build. It runs all steps on the ticked stories, shows a report, and one undo takes the whole run back.
 - IS 875 slab loads come later, with their own plan.
 - Wall loads go in the `WALL LOAD` pattern, read from ETABS. The app never creates it.
+- A slab is only split when a new beam runs through its inside, not along its edge. This applies to Frame from walls and to the "Split slabs at new beams" setting (`slabsUnderBeams`).
+- Column beams join every pair of neighbouring columns on a line, with no gap rule. Ones longer than the panel limit are listed for deleting by hand (confirmed).
 - Wall loads already entered by hand: the run still adds its own, and the report lists those beams so duplicates can be deleted.
 
 ## Approaches considered

@@ -810,21 +810,22 @@ function fullLengthLoads(pieces: (Beam | Column)[]): { loads: FrameLoad[] | unde
   return ml.mixed || !uniform ? { loads: undefined, mixed: true } : ml;
 }
 
-/** Ids of slabs that any of the given beams runs across or into (same story). */
+/** Ids of slabs that any of the given beams runs across or into (same story); a beam only along a slab's edge does not count. */
 export function slabsUnderBeams(m: Model, beamIds: string[]): string[] {
   const ids = new Set(beamIds);
   const beams = m.beams.filter((b) => ids.has(b.id));
+  const inner = (r: { t: number; u: number } | null) => r !== null && r.t > 1e-6 && r.t < 1 - 1e-6 && r.u > 1e-6 && r.u < 1 - 1e-6;
   return m.slabs
     .filter((sl) =>
       beams.some((b) => {
         if (b.story !== sl.story) return false;
         const a = { x: b.x1, y: b.y1 },
           c = { x: b.x2, y: b.y2 };
-        if (pointInPoly({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }, sl.pts)) return true;
-        return sl.pts.some((p, i) => {
-          const r = segIntersect(a, c, p, sl.pts[(i + 1) % sl.pts.length]);
-          return r !== null && r.t > 1e-6 && r.t < 1 - 1e-6;
-        });
+        const edges = sl.pts.map((p, i): [Pt, Pt] => [p, sl.pts[(i + 1) % sl.pts.length]]);
+        const mid = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+        if (pointInPoly(mid, sl.pts) && edges.every(([p, q]) => distToSeg(mid, p, q) > TOL)) return true;
+        // a real crossing: inside both the beam and the edge, so running along an edge past its corners does not count
+        return edges.some(([p, q]) => inner(segIntersect(a, c, p, q)));
       }),
     )
     .map((sl) => sl.id);

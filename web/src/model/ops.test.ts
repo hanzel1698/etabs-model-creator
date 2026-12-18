@@ -256,6 +256,13 @@ describe('splitting slabs by beams', () => {
     expect(slabsUnderBeams(m, [inside])).toEqual([m.slabs[0].id]);
     expect(slabsUnderBeams(m, [outside])).toEqual([]);
   });
+  it('ignores a new beam that only runs along a slab edge', () => {
+    const m = addBeams(base(), [[{ x: 0, y: 10000 }, { x: 12000, y: 10000 }], [{ x: 12000, y: -2000 }, { x: 12000, y: 12000 }], [{ x: 6000, y: -1000 }, { x: 6000, y: 3000 }]], ['Story1'], B);
+    const [onEdge, pastCorners, into] = m.beams.slice(-3).map((b) => b.id);
+    expect(slabsUnderBeams(m, [onEdge])).toEqual([]);
+    expect(slabsUnderBeams(m, [pastCorners])).toEqual([]);
+    expect(slabsUnderBeams(m, [into])).toEqual([m.slabs[0].id]);
+  });
 });
 
 describe('merging slabs', () => {
